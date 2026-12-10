@@ -293,7 +293,7 @@ export async function POST(req: NextRequest) {
     const hours = Math.ceil(rl.resetIn / 3600000);
     return NextResponse.json(
       {
-        error: `The Elder grows weary. The fire must rest. You have reached the daily limit of ${RATE_LIMIT} divinations. Return in ${hours} hour${hours === 1 ? '' : 's'}.`,
+        error: `The Elder grows weary. The fire must rest. You have reached the daily limit of ${RATE_LIMIT} divinations. Return in ${hours} hour${hours === 1 ? '' : 's'}. If you are in crisis, call or text 988 (Suicide and Crisis Lifeline), or text HOME to 741741, any hour.`,
         rateLimited: true,
         // Additive, so the client can say this in the seeker's language.
         limit: RATE_LIMIT,
