@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
+import { readingKey } from '@/lib/privateReadingCrypto';
 import { setSessionCookie } from '@/lib/auth';
 import { getReferralSource } from '@/lib/referral';
 
@@ -44,7 +45,8 @@ export async function GET(req: NextRequest) {
     `;
     const userId = Number(userRows[0].id);
 
-    const res = NextResponse.redirect(`${origin}/`);
+    const nextPath = req.nextUrl.searchParams.get('returnTo') === 'saved-reading' && readingKey() ? '/saved-reading' : '/';
+    const res = NextResponse.redirect(`${origin}${nextPath}`);
     setSessionCookie(res, userId);
     return res;
   } catch (err) {
