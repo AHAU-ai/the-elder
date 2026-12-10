@@ -25,6 +25,12 @@ Copy .env.example to .env.local and fill in values.
 | COUNCIL_PURCHASABLE | No (default off) | Must be exactly `true` for checkout to sell Council; Council has no feature behind it yet. |
 | BILLING_SLACK_DAYS | Optional | Days added after the paid period end before access freezes (default 3, range 0-14). Covers webhook delay; not an advertised grace period. |
 | STRIPE_PORTAL_CONFIGURATION | Optional | Stripe Customer Portal configuration id (`bpc_...`). Unset uses the account's default configuration. |
+| THRESHOLD_RATE_LIMIT_PER_DAY | Optional | Daily per-IP ceiling for the pre-sign-in threshold route (default 60, in `app/api/threshold/route.ts`). |
+| LOG_RATE_LIMIT_PER_DAY | Optional | Daily per-IP ceiling for the telemetry/anomaly log route (default 500, in `app/api/log/route.ts`). |
+| NEXT_PUBLIC_ELDER_PRESENCE | Optional | Set to `0` to disable the ambient Elder-presence layer (`app/components/ElderPresence.tsx`); on when unset. |
+| ELDER_TRAJECTORY_ENABLED | No (default off) | Feature gate for the Elder Trajectory for returning seekers (`config/returning-features.ts`). The trajectory activates only when this, `MARKER_CONFIRMATION_READY` and `CEILING_RATIFIED` are all exactly `true`. |
+| CEILING_RATIFIED | No (default off) | Appendix B governance gate for the Elder Trajectory (`config/returning-features.ts`). |
+| ELDER_CARRY_ENABLED | No (default off) | Feature gate for the carry register; requires every trajectory gate plus this flag, all exactly `true` (`config/returning-features.ts`). |
 
 ## Saved-myth accounts
 
