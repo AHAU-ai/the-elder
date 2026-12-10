@@ -1,5 +1,6 @@
 'use client';
 
+import CrisisHelpLink from './CrisisHelpLink';
 import { useLanguage } from '../../lib/i18n/LanguageContext';
 
 // Extracted from CouncilTabs.tsx (PR4, decision D5) so this one welfare-
@@ -47,6 +48,7 @@ export default function CrisisNotice({ text }: { text: string }) {
       }}>
         {text}
       </div>
+      <CrisisHelpLink />
     </div>
   );
 }
