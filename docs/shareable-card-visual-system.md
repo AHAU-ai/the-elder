@@ -11,6 +11,11 @@ imagery, revisited" below; this reverses the original "never" and the
 reasoning for the reversal is recorded here as deliberately as the
 original prohibition was).
 
+Latest update: 2026-12-09 (figure depiction permitted for all lineages —
+see "Figure depiction, amended (2026-12-09)" below; this loosens the
+no-people/no-figures scoping the 2026-08-18 reversal depended on, at the
+project owner's explicit direction).
+
 This is a decision record. It documents what was chosen and why, so the
 reasoning survives outside a chat thread. It is not a spec — where this
 document and the code disagree, the code is what ships, and this file
@@ -132,6 +137,54 @@ layer. Verified in isolation (a minimal static-HTML harness, screenshotted
 via headless Chromium) that the black background is fully invisible
 against the card's obsidian field before wiring it into the live
 component.
+
+## Figure depiction, amended (2026-12-09)
+
+The project owner amended the visual policy on 2026-12-09: **depicting
+the mythic figure of a Reading is now permitted, for all lineages.**
+Until this amendment, every generated image in the project was scoped to
+marker archetype precisely so that no people, faces, or
+tradition-specific figures would ever be depicted — the
+no-bearer-consent-question scoping the sections above call load-bearing.
+That scoping is now deliberately loosened, not forgotten:
+
+- **What changed.** A Reading that names its figure may now end with a
+  generated portrait of that figure (`/api/figure-image`,
+  `lib/figureImage.ts`, `app/components/FigureImage.tsx`). This applies
+  to every lineage in the catalog, including the tradition-specific ones
+  (maya, dreamtime, yoruba, and the rest) the earlier scoping was
+  written to protect.
+- **What this reopens, recorded plainly.** The 2026-08-15 harm analysis
+  still stands: a generated depiction of a tradition-specific figure can
+  read as authorized representation without that tradition's consent.
+  The earlier sections engineered that question away by never depicting
+  anyone. This amendment is the project owner's decision to accept the
+  question for all lineages rather than engineer around it — his call
+  to make, recorded here as deliberately as the original prohibition
+  was. The tradition-bearer inquiry door
+  (migrations/033_tradition_bearer_inquiry.sql) remains the surface for
+  a bearer who wants a say.
+- **What did NOT change.**
+  - The portrait prompt is built only from the archetype card's curated
+    fields (name, role, existential field) and the shared
+    obsidian/ember palette. It names no deity, no culture, and no
+    tradition-bearer, and it excludes ritual objects and real-world
+    religious symbols — the figure is rendered as a symbolic presence,
+    not as any tradition's iconography.
+  - The marker landscapes and floral garlands keep their original
+    archetype-only scoping; this amendment is about figure portraits,
+    not about re-tying card imagery to voices.
+- **Review before it ships, still.** The feature is dark behind
+  `FIGURE_IMAGE_ENABLED` (default off). The flag stays off until the
+  project owner has reviewed sample portraits per lineage — the same
+  "a person looked at the outputs before they shipped" principle as the
+  landscapes and garlands, adapted to a generator whose outputs are not
+  known in advance. `FIGURE_IMAGE_STUB=true` exists so that review flow
+  can be exercised with no Gemini key.
+- **Cached per figure, paid tier only.** Portraits generate once per
+  (lineage, figure) into `figure_image_cache` (migrations/035) and are
+  served to kept/council members only, so cost stays bounded and the
+  feature pays for the tier that funds it.
 
 ## Layout: content-sized, not fixed-aspect
 

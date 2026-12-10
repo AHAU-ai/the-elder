@@ -9,6 +9,12 @@
 //     figure), never to voice/tradition. Nothing here is generated "as"
 //     any named tradition, so no tradition-bearer consent question
 //     applies -- there is no culture being depicted, authorized or not.
+//   - NOTE (2026-12-09): the no-people/no-figures rule below now applies
+//     to THESE landscapes only. Figure depiction was amended to permitted
+//     for all lineages at the project owner's direction -- see
+//     docs/shareable-card-visual-system.md, "Figure depiction, amended
+//     (2026-12-09)", and lib/figureImage.ts for the runtime feature.
+//     This script's own scope is unchanged.
 //   - Each marker has three VARIANTS (compositional variety within the
 //     same archetype), selected at render time by hashing the reading's
 //     own quoted line (lib/mythopoetics/cardConfig.ts, landscapeFor()) --
