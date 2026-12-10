@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { randomBytes } from 'crypto';
 import { checkRateLimit, getClientIP } from '@/lib/rate-limit';
+import { readingKey } from '@/lib/privateReadingCrypto';
 import { sendMagicLink } from '@/lib/email';
 
 export const runtime = 'nodejs';
@@ -17,7 +18,7 @@ const GENERIC_RESPONSE = {
 };
 
 export async function POST(req: NextRequest) {
-  let body: { email?: unknown };
+  let body: { email?: unknown; returnTo?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     `;
 
     const origin = req.nextUrl.origin;
-    const link = `${origin}/api/auth/verify?token=${token}`;
+    const link = `${origin}/api/auth/verify?token=${token}${body.returnTo === 'saved-reading' && readingKey() ? '&returnTo=saved-reading' : ''}`;
     await sendMagicLink(email, link);
   } catch (err) {
     console.error('[auth/request] Failed to create/send login token:', err);
