@@ -614,3 +614,21 @@ CLOSE every Reading with: Ase. Then direct the seeker: "If you find a Babalawo o
   },
 
 };
+
+// Lineage keys that exist in LINEAGES as scaffolding but are not public:
+// 'dreamtime' ("Elder of Country") is gated off (2026-09-18) pending a
+// sourcing path that satisfies its protocol-sensitive governance status
+// (lib/traditions.ts: governanceStatus 'protocol-sensitive', ICIP consult
+// pending) -- no corpus content exists for it, and its voice flag
+// (elder_of_country) already defaults OFF in src/resilience/flags.ts. The
+// set lives here, next to the record it gates, so the selector UI, the
+// /lineages pages, and the server-side gate all agree on one source. (The
+// Chukchi scaffolding that used to sit beside it was removed entirely.)
+export const HIDDEN_LINEAGE_KEYS: ReadonlySet<LineageKey> = new Set<LineageKey>(['dreamtime']);
+
+// The lineages a visitor may see and enter: every key except the 'default'
+// fire (which has no lineage page -- the fire at / is its dwelling) and the
+// hidden keys above. Used by the /lineages routes to 404 anything else.
+export function isPublicLineageKey(key: string): key is LineageKey {
+  return key in LINEAGES && key !== 'default' && !HIDDEN_LINEAGE_KEYS.has(key as LineageKey);
+}

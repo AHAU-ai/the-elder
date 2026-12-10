@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import LineageSelector from '../LineageSelector';
-import { LineageKey, LINEAGES } from '../../lib/lineages';
+import { LineageKey, LINEAGES, isPublicLineageKey } from '../../lib/lineages';
 import { buildSystemPrompt } from '../../lib/system-prompt-builder';
 import OracleResponse from './OracleResponse';
 // Split out of this file's own chunk -- CouncilTabs pulls in OracleResponse,
@@ -360,6 +360,16 @@ export default function Threshold({ showReception = false }: { showReception?: b
   const [lastAttempt,  setLastAttempt]  = useState('');
   const [shakeKey,     setShakeKey]     = useState(0);
   const [lineage,      setLineage]      = useState<LineageKey>('default');
+  // Arrival from a lineage's page (/lineages/<key> -> "/?lineage=<key>"): the
+  // seeker already chose the lineage there, so hand it to LineageSelector and
+  // let the crossing begin on its own when the sitting reaches lineage-select.
+  // Read once on mount from the URL, client-side; unknown or hidden keys
+  // (dreamtime, 'default', junk) are ignored and the wheel behaves as always.
+  const [initialLineage, setInitialLineage] = useState<LineageKey | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('lineage');
+    if (q && isPublicLineageKey(q)) setInitialLineage(q);
+  }, []);
   const [thresholdQ,   setThresholdQ]   = useState<string | null>(null);
   const [remaining,    setRemaining]    = useState<number | null>(null);
   const [readyToRead,  setReadyToRead]  = useState<boolean>(false);
@@ -1233,6 +1243,7 @@ export default function Threshold({ showReception = false }: { showReception?: b
           <RecallLetter letter={recallLetter} onDismiss={dismissRecallLetter} />
         )}
         <LineageSelector
+          initialLineage={initialLineage}
           skipActivation={memberDataSettled && shouldSkipActivation({ savedMythCount: savedMyths.length, hasCoreMythStatement: !!currentMythStatement })}
           onSelect={(key, question) => {
             setLineage(key);

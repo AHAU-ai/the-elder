@@ -287,6 +287,18 @@ export const ko: Messages = {
   'nav.tree': "나무",
   'nav.about': "소개",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': '계보',
+  'lineages.index_title': '계보',
+  'lineages.about_tradition': '이 전통이란',
+  'lineages.sit_with': '{teacher}와 함께 앉기',
+  'lineages.back_to_all': '모든 계보',
+  'lineages.sources_link': '원천',
+  'lineages.sources_intro': '이 목소리는 자신의 정전에서만 길어 옥니다. 다른 전통에서 빌려오지 않습니다.',
+  'lineages.sources_canon': '정전',
+  'lineages.bearer_link': '전통의 계승자',
+  'lineages.bearer_cta': '전통의 계승자로 참여하는 방법',
   'pause.1': "회의가 연기 속에 모입니다…",
   'pause.2': "불이 당신이 지닌 것을 읽습니다…",
   'pause.3': "오래된 무늬가 떠오릅니다…",

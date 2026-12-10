@@ -284,6 +284,18 @@ export const pt: Messages = {
   'nav.tree': "Árvore",
   'nav.about': "Sobre",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': 'Linhagens',
+  'lineages.index_title': 'As linhagens',
+  'lineages.about_tradition': 'O que é esta tradição',
+  'lineages.sit_with': 'Senta-te com {teacher}',
+  'lineages.back_to_all': 'Todas as linhagens',
+  'lineages.sources_link': 'Fontes',
+  'lineages.sources_intro': 'Esta voz bebe apenas do seu próprio cânone. Nunca toma emprestado de outra tradição.',
+  'lineages.sources_canon': 'O cânone',
+  'lineages.bearer_link': 'O portador da tradição',
+  'lineages.bearer_cta': 'Como um portador da tradição se junta',
   'pause.1': "O conselho se reúne na fumaça…",
   'pause.2': "O fogo lê o que você carrega…",
   'pause.3': "Os velhos padrões se erguem…",

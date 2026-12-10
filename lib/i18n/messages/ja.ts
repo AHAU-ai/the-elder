@@ -285,6 +285,18 @@ export const ja: Messages = {
   'nav.tree': "樹",
   'nav.about': "概要",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': '系譜',
+  'lineages.index_title': '系譜',
+  'lineages.about_tradition': 'この伝統とは',
+  'lineages.sit_with': '{teacher}とともに座る',
+  'lineages.back_to_all': 'すべての系譜',
+  'lineages.sources_link': '源流',
+  'lineages.sources_intro': 'この声は自らの正典からのみ汲み取ります。他の伝統から借りることはありません。',
+  'lineages.sources_canon': '正典',
+  'lineages.bearer_link': '伝統の担い手',
+  'lineages.bearer_cta': '伝統の担い手として加わるには',
   'pause.1': "評議が煙の中に集まります…",
   'pause.2': "火が、あなたの携えるものを読んでいます…",
   'pause.3': "古い模様が立ちのぼっています…",
