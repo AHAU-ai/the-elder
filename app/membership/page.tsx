@@ -1,11 +1,11 @@
 'use client'
 // app/membership/page.tsx
-// Route: /membership — the checkout page for a Kept membership.
+// Route: /membership — the checkout page for a Seeker membership.
 //
-// PLACEHOLDER PRICES, clearly marked: the $8/month and $50/year figures below
-// match the prices already created in the Stripe account (both modes), but
-// Jesse has not confirmed final pricing yet. Confirm with him before this
-// page is linked from anywhere public. See docs/stripe-billing-model.md.
+// Prices (set by Jesse, Dec 9 2026): Seeker, $10/month or $120/year. The
+// STRIPE_PRICE_KEPT_* env vars must point at Stripe prices of exactly these
+// amounts (the $8/$50 prices already in the account are superseded).
+// The internal tier id stays 'kept'; only the display name is Seeker.
 //
 // Council is deliberately not shown: COUNCIL_PURCHASABLE stays off and the
 // Council pairing feature does not exist yet (docs/stripe-billing-model.md,
@@ -29,10 +29,9 @@ const C = {
 
 type Interval = 'month' | 'year'
 
-// PLACEHOLDER PRICES — pending Jesse's confirmation (see header comment).
 const PLANS: { interval: Interval; label: string; price: string; per: string; note: string }[] = [
-  { interval: 'month', label: 'Monthly', price: '$8',  per: 'a month',  note: 'Renews each month. Cancel anytime.' },
-  { interval: 'year',  label: 'Yearly',  price: '$50', per: 'a year',   note: 'Two months free against the monthly rate.' },
+  { interval: 'month', label: 'Monthly', price: '$10', per: 'a month',  note: 'Renews each month. Cancel anytime.' },
+  { interval: 'year',  label: 'Yearly',  price: '$120', per: 'a year',  note: 'Billed once a year. Cancel anytime.' },
 ]
 
 const KEPT_FEATURES = [
@@ -133,20 +132,20 @@ export default function MembershipPage() {
           fontFamily: "'Gentium Plus',Georgia,serif", fontWeight: 400,
           fontSize: '1.7rem', color: C.gold, margin: '0 0 14px', lineHeight: 1.3,
         }}>
-          Become Kept
+          Become a Seeker
         </h1>
         <p style={{
           fontFamily: "'Gentium Plus',Georgia,serif", fontStyle: 'italic',
           color: C.ash, fontSize: '0.95rem', lineHeight: 1.8, margin: '0 0 8px',
         }}>
-          The Elder answers anyone. For the Kept, it remembers.
+          The Elder answers anyone. For the Seeker, it remembers.
         </p>
         <p style={{
           fontFamily: "'Gentium Plus',Georgia,serif",
           color: C.smoke, fontSize: '0.62rem', letterSpacing: '0.08em',
           margin: '0 0 28px', opacity: 0.85,
         }}>
-          Founding prices shown are placeholders while membership is in testing.
+          Membership is in testing. Nothing is charged yet.
         </p>
 
         <ul style={{
@@ -216,7 +215,7 @@ export default function MembershipPage() {
               fontFamily: "'Gentium Plus',Georgia,serif", fontStyle: 'italic',
               color: C.ash, fontSize: '0.85rem', lineHeight: 1.8, marginBottom: 14,
             }}>
-              You are already Kept.
+              You are already a Seeker.
             </p>
             <button
               onClick={openPortal}
