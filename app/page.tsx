@@ -22,11 +22,8 @@ import { useLanguage } from '../lib/i18n/LanguageContext';
   exactly as it worked before any hearth work landed. See
   remove/quiet-hearth-route for the full removal.
 
-  The portal (PortalGate) now stands in front of that, on a cold open
-  only: a quiet cold room with a seam of ember light in the wall, a door
-  the seeker opens with their own hand, and the crossing lands exactly where
-  BreathGate's herald begins. BreathGate is untouched -- it is still the
-  literal opener of the sitting proper; the portal is the doorway to it.
+  On a cold open, the portal opens onto a one-tap question for guests.
+  Members keep the existing breath and reception path.
   See docs/portal-crossing.md.
 */
 
@@ -100,13 +97,13 @@ export default function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [skipGate,     setSkipGate]     = useState(false);
-  // The portal stays mounted a beat past the crossing (its flare fades over
-  // the herald), so "portal mounted" and "breath started" are separate.
+  // The portal flare stays mounted briefly after the crossing.
   const [portalMounted, setPortalMounted] = useState(true);
   const [breathStarted, setBreathStarted] = useState(false);
   // Signed-in members are offered a way past the door. Everyone else always
   // meets it. Unknown / failed lookup = not a member: the door shows.
   const [member, setMember] = useState(false);
+  const [startWithQuestion, setStartWithQuestion] = useState(false);
   const titleIdx = useRef(0);
 
   // Held (nothing drawn) only while a device that last saw the member's
@@ -186,14 +183,19 @@ export default function Home() {
 
   return (
     <>
-      {/* The portal. Cold open only. onCross mounts the breath underneath at
-          the instant the door gives way; the portal's flare then clears over
-          it and onDone unmounts it. onSkip hands straight to Threshold, the
-          same place BreathGate's own skip lands. */}
-      {portalMounted && !portalHeld && !skipGate && !gateComplete && (
+      {/* The flare clears over the guest question or the member breath. */}
+      {portalMounted && !portalHeld && !skipGate && (!gateComplete || startWithQuestion) && (
         <PortalGate
           member={member}
-          onCross={() => { startedRef.current = true; setBreathStarted(true); }}
+          onCross={() => {
+            startedRef.current = true;
+            if (member) {
+              setBreathStarted(true);
+            } else {
+              setStartWithQuestion(true);
+              handleGateComplete();
+            }
+          }}
           onBypass={(remember) => {
             startedRef.current = true;
             setBreathStarted(true);
@@ -223,7 +225,7 @@ export default function Home() {
             {/* showReception: only on a cold open. A returning supplicant
                 whose breath gate was skipped this tab (skipGate) goes
                 straight to the first question. */}
-            <Threshold showReception={!skipGate} />
+            <Threshold showReception={!skipGate} startWithQuestion={startWithQuestion} />
           </Suspense>
         </PhaseFade>
       )}
