@@ -17,6 +17,6 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     // All paths except /api/*, static assets, and Next internals.
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|crisis-help\\.html$).*)',
   ],
 };
