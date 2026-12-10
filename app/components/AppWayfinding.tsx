@@ -11,6 +11,7 @@ const destinations = [
   { href: '/letters', label: 'nav.letters' },
   { href: '/tree', label: 'nav.tree' },
   { href: '/about', label: 'nav.about' },
+  { href: '/lineages', label: 'nav.lineages' },
 ] as const satisfies ReadonlyArray<{ href: string; label: MessageKey }>;
 
 // One dwelling, not five pages (docs/inhabiting-the-elder.md, M3): the rooms
@@ -20,11 +21,19 @@ const destinations = [
 const rooms = destinations.filter(({ href }) => href !== '/');
 const hearth = destinations[0];
 const leftRooms = rooms.slice(0, 2);   // Journal, Letters
-const rightRooms = rooms.slice(2);     // Tree, About
+const rightRooms = rooms.slice(2);     // Tree, About, Lineages
 
-const secondaryRoutes: ReadonlySet<string> = new Set(
-  destinations.map(({ href }) => href).filter((href) => href !== '/'),
-);
+// A route counts as secondary when it IS a destination or lives UNDER one
+// (e.g. /lineages/maya) -- so the wayfinding header stays up across each
+// lineage's pages, not just on the bare routes.
+const isSecondaryPath = (pathname: string) =>
+  destinations.some(
+    ({ href }) => href !== '/' && (pathname === href || pathname.startsWith(href + '/')),
+  );
+
+// Marks the room you're inside, including anything under it.
+const isCurrentPath = (pathname: string, href: string) =>
+  href !== '/' && (pathname === href || pathname.startsWith(href + '/'));
 
 export default function AppWayfinding({
   placement = 'header',
@@ -34,11 +43,11 @@ export default function AppWayfinding({
   const pathname = usePathname();
   const { t } = useLanguage();
 
-  if (placement === 'header' && !secondaryRoutes.has(pathname)) return null;
+  if (placement === 'header' && !isSecondaryPath(pathname)) return null;
   if (placement === 'footer' && pathname !== '/') return null;
 
   const renderItem = ({ href, label }: (typeof destinations)[number], isHearth = false) => {
-    const current = href === pathname;
+    const current = isCurrentPath(pathname, href);
     return (
       <li key={href}>
         <Link
@@ -64,7 +73,7 @@ export default function AppWayfinding({
     <nav className="app-wayfinding__nav" aria-label={t('nav.aria')}>
       <ul className="app-wayfinding__list">
         {destinations.map(({ href, label }) => {
-          const current = href === pathname;
+          const current = isCurrentPath(pathname, href);
           return (
             <li key={href}>
               <Link

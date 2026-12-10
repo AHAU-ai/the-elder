@@ -291,6 +291,18 @@ export const ki: Messages = {
   'nav.tree': "Che'",
   'nav.about': "Acerca de",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': 'Linajes',
+  'lineages.index_title': 'Los linajes',
+  'lineages.about_tradition': 'Qué es esta tradición',
+  'lineages.sit_with': 'Siéntate con {teacher}',
+  'lineages.back_to_all': 'Todos los linajes',
+  'lineages.sources_link': 'Fuentes',
+  'lineages.sources_intro': 'Esta voz bebe solo de su propio canon. Nunca toma prestado de otra tradición.',
+  'lineages.sources_canon': 'El canon',
+  'lineages.bearer_link': 'El portador de la tradición',
+  'lineages.bearer_cta': 'Cómo se une un portador de la tradición',
   'pause.1': "El consejo se reúne en el humo…",
   'pause.2': "El fuego lee lo que cargas…",
   'pause.3': "Los viejos patrones se alzan…",

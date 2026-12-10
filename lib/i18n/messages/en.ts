@@ -316,6 +316,18 @@ export const en = {
   'nav.tree': 'Tree',
   'nav.about': 'About',
   'nav.aria': 'The Elder',
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': 'Lineages',
+  'lineages.index_title': 'The Lineages',
+  'lineages.about_tradition': 'What this tradition is',
+  'lineages.sit_with': 'Sit with the {teacher}',
+  'lineages.back_to_all': 'All lineages',
+  'lineages.sources_link': 'Sources',
+  'lineages.sources_intro': 'This voice draws only from its own canon. It never borrows from another tradition.',
+  'lineages.sources_canon': 'The canon',
+  'lineages.bearer_link': 'The tradition-bearer',
+  'lineages.bearer_cta': 'How a tradition-bearer joins',
   'pause.1': 'The council gathers in the smoke…',
   'pause.2': 'The fire reads what you carry…',
   'pause.3': 'The old patterns are rising…',

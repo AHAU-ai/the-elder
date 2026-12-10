@@ -284,6 +284,18 @@ export const da: Messages = {
   'nav.tree': "Træ",
   'nav.about': "Om",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': 'Linjer',
+  'lineages.index_title': 'Linjerne',
+  'lineages.about_tradition': 'Hvad denne tradition er',
+  'lineages.sit_with': 'Sæt dig hos {teacher}',
+  'lineages.back_to_all': 'Alle linjer',
+  'lineages.sources_link': 'Kilder',
+  'lineages.sources_intro': 'Denne stemme henter kun fra sin egen kanon. Den låner aldrig fra en anden tradition.',
+  'lineages.sources_canon': 'Kanonen',
+  'lineages.bearer_link': 'Traditionsbæreren',
+  'lineages.bearer_cta': 'Sådan tilslutter en traditionsbærer sig',
   'pause.1': "Rådet samles i røgen…",
   'pause.2': "Ilden læser det, du bærer…",
   'pause.3': "De gamle mønstre rejser sig…",

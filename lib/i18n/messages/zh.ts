@@ -285,6 +285,18 @@ export const zh: Messages = {
   'nav.tree': "树",
   'nav.about': "关于",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': '传承',
+  'lineages.index_title': '诸传承',
+  'lineages.about_tradition': '这一传统是什么',
+  'lineages.sit_with': '与{teacher}同坐',
+  'lineages.back_to_all': '所有传承',
+  'lineages.sources_link': '典籍来源',
+  'lineages.sources_intro': '这个声音只从自己的正典中汲取，从不借用其他传统。',
+  'lineages.sources_canon': '正典',
+  'lineages.bearer_link': '传统的承载者',
+  'lineages.bearer_cta': '传统的承载者如何加入',
   'pause.1': "议事者在烟中聚集…",
   'pause.2': "火正在读取你所背负的…",
   'pause.3': "古老的图样正在升起…",

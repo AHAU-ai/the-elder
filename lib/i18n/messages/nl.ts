@@ -284,6 +284,18 @@ export const nl: Messages = {
   'nav.tree': "Boom",
   'nav.about': "Over",
   'nav.aria': "The Elder",
+
+  // ── Lineage pages (/lineages) ───────────────────────────────────────
+  'nav.lineages': 'Lijnen',
+  'lineages.index_title': 'De lijnen',
+  'lineages.about_tradition': 'Wat deze traditie is',
+  'lineages.sit_with': 'Ga zitten bij {teacher}',
+  'lineages.back_to_all': 'Alle lijnen',
+  'lineages.sources_link': 'Bronnen',
+  'lineages.sources_intro': 'Deze stem put alleen uit haar eigen canon. Ze leent nooit uit een andere traditie.',
+  'lineages.sources_canon': 'De canon',
+  'lineages.bearer_link': 'De traditiedrager',
+  'lineages.bearer_cta': 'Hoe een traditiedrager zich aansluit',
   'pause.1': "De raad verzamelt zich in de rook…",
   'pause.2': "Het vuur leest wat je draagt…",
   'pause.3': "De oude patronen rijzen op…",
