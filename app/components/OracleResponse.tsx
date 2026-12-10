@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/i18n/LanguageContext';
 import { useLocalizedLineages } from '../../lib/i18n/useLocalizedLineages';
 import { lineageToVoiceKey } from '../../lib/lineageToVoiceKey';
 import ThresholdLetter from './ThresholdLetter';
+import FigureImage from './FigureImage';
 import { OrnamentDivider } from './Ornament';
 import { startHeartbeatDrum, stopHeartbeatDrum, setHeartbeatTempo, isHeartbeatDrumActive, RESTING_BPM } from '../../lib/heartbeatDrum';
 
@@ -291,6 +292,14 @@ export default function OracleResponse({
         <div className="oracle-line" style={styles.archetypeName}>
           {t('reading.myth_of', { archetype: archetypeName })}
         </div>
+      )}
+
+      {/* The figure's portrait -- asked for once the reveal completes
+          (start=showGlyph), shown only with the closing, and only if
+          /api/figure-image has one for this seeker. Renders nothing on
+          any failure, so the ceremony is never waiting on it. */}
+      {archetypeName && (
+        <FigureImage figure={archetypeName} lineageKey={lineageKey} start={showGlyph} show={showClosing} />
       )}
 
       {/* Ceremonial Closing — the vessel, not the oracle */}
