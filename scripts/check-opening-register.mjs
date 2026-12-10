@@ -86,6 +86,21 @@ if (portalLines.length && !portalLines.some((l) => /\b(ember|fire|flame|hearth|s
   failures.push("portal missing: no line is anchored to the fire/ember");
 }
 
+// The rotating sample lines under the hold prompt are the Elder's reading
+// voice, not the interface: same register, same mechanical check. A
+// structural change must fail loudly, never degrade to a silent pass.
+const sampleBlock = portalText.match(/export const PORTAL_SAMPLE_LINES\s*=\s*\[([\s\S]*?)\]\s*as const\s*;/);
+if (!sampleBlock) failures.push(`structure: could not locate PORTAL_SAMPLE_LINES in ${PORTAL_SOURCE}`);
+else {
+  const lines = stringLiterals(sampleBlock[1]);
+  if (lines.length === 0) failures.push("structure: PORTAL_SAMPLE_LINES is empty");
+  for (const line of lines) {
+    for (const [pattern, label] of FORBIDDEN) {
+      if (pattern.test(line)) failures.push(`portal sample forbidden: ${label} -- ${pattern} in "${line}"`);
+    }
+  }
+}
+
 // Boundary check: nothing in the prompt layer may import this module.
 function walk(dir, acc = []) {
   for (const entry of readdirSync(dir)) {
