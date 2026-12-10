@@ -16,7 +16,7 @@
 //  * Pairs named `foo_one` / `foo_other` are plural variants of `foo`
 //    (use `tp('foo', n)`).
 
-import { PORTAL_ROOM_LINES, PORTAL_CROSSING_LINE, PORTAL_AFFORDANCE } from '../../portalCopy';
+import { PORTAL_ROOM_LINES, PORTAL_CROSSING_LINE, PORTAL_SAMPLE_LINES, PORTAL_AFFORDANCE } from '../../portalCopy';
 import { OPENING_BRIDGE_COPY } from '../../openingBridge';
 import { LINEAGES } from '../../lineages';
 import { PURPOSE_THRESHOLD, PURPOSE_CANONICAL } from '../../purposeStatement';
@@ -33,8 +33,12 @@ export const en = {
   // ── Portal door (copy lives in lib/portalCopy.ts, register-guarded; referenced here) ────
   'portal.region': 'Entrance to The Elder',
   'portal.room_1': PORTAL_ROOM_LINES[0],
-  'portal.room_2': PORTAL_ROOM_LINES[1],
   'portal.crossing': PORTAL_CROSSING_LINE,
+  'portal.sample_1': PORTAL_SAMPLE_LINES[0],
+  'portal.sample_2': PORTAL_SAMPLE_LINES[1],
+  'portal.sample_3': PORTAL_SAMPLE_LINES[2],
+  'portal.sample_4': PORTAL_SAMPLE_LINES[3],
+  'portal.sample_5': PORTAL_SAMPLE_LINES[4],
   'portal.hold': PORTAL_AFFORDANCE.hold,
   'portal.hold_sub': PORTAL_AFFORDANCE.holdSub,
   'portal.door_label': PORTAL_AFFORDANCE.doorLabel,

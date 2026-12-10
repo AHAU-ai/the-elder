@@ -66,14 +66,21 @@ import { createGustHaptics, gustEnvelope, makeSwitchTick } from '../../lib/gustH
 import { GUST_AT } from '../../lib/portalCrossing';
 import { drawPetal, drawPetalSprite, drawBlossom, BLOSSOM_PETALS, PETAL_SPRITE_VARIANTS, PETAL_COLS, type RGB } from '../../lib/petalDraw';
 import { createPortalLure, readSoundPref, writeSoundPref, type PortalLure, type LureState } from '../../lib/portalLure';
+import { duePulse, shouldRearm, crackJolt, type HoldPulseId } from '../../lib/portalPulse';
+
+/* The rotating reading-voice lines under the hold prompt. One key per entry
+   of PORTAL_SAMPLE_LINES (lib/portalCopy.ts) -- keep the two in step. */
+const SAMPLE_KEYS = [
+  'portal.sample_1', 'portal.sample_2', 'portal.sample_3', 'portal.sample_4', 'portal.sample_5',
+] as const;
 
 /* ── timeline of the cold open (ms from ready) ── */
 const ADJUST_MS     = 1300;  // eyes adjusting: the room emerges from the dark
 const IGNITE_AT_MS  = 650;   // the seam lights
 const IGNITE_MS     = 900;
 const LINE_ONE_MS   = 1000;
-const LINE_TWO_MS   = 2700;
 const HINT_MS       = 3800;
+const TYPE_MS       = 62;    // the Elder's first line, typed out one letter at a time
 const SKIP_MS       = 2400;  // same beat as BreathGate's skip
 const SOUND_MS      = 1200;  // the sound control appears once the room has settled
 const MEMBER_BYPASS_MS = 600; // after a member is known: the way past appears early
@@ -109,7 +116,7 @@ const DOOR_MAX_H = 460;
 const DOOR_MIN_H = 96;
 const TEXT_TOP_MIN = 18;
 const TEXT_GAP = 18;          // between the narration and the door
-const BOTTOM_RESERVE = 142;   // hint (above the skip link) + gaps, portrait
+const BOTTOM_RESERVE = 196;   // hint + one rotating sample line (above the skip link) + gaps, portrait
 const BOTTOM_RESERVE_COMPACT = 84; // hint and skip share one row
 const COMPACT_BELOW_H = 540;  // short screens (landscape phones)
 
@@ -190,6 +197,7 @@ interface PortalGateProps {
 export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }: PortalGateProps) {
   useElderPhase('arrival');
   const { t } = useLanguage();
+  const roomLine = t('portal.room_1');
   const rootRef   = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hitRef    = useRef<HTMLButtonElement>(null);
@@ -216,7 +224,9 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
 
   const [ready, setReady]       = useState(false);
   const [lineOne, setLineOne]   = useState(false);
-  const [lineTwo, setLineTwo]   = useState(false);
+  const [typedLen, setTypedLen] = useState(0);
+  const [sampleIdx, setSampleIdx] = useState(0);
+  const [sampleIn, setSampleIn]   = useState(true);
   const [hint, setHint]         = useState(false);
   const [skipShown, setSkipShown] = useState(false);
   const [soundShown, setSoundShown] = useState(false);
@@ -332,12 +342,42 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
       // mounts this for one render before page.tsx drops it, and must not count.
       window.setTimeout(() => { interactiveRef.current = true; logPortalEvent('reached-door'); }, INTERACTIVE_MS),
       window.setTimeout(() => setLineOne(true), LINE_ONE_MS),
-      window.setTimeout(() => setLineTwo(true), LINE_TWO_MS),
       window.setTimeout(() => setHint(true), HINT_MS),
       window.setTimeout(() => setSkipShown(true), SKIP_MS),
       window.setTimeout(() => setSoundShown(true), SOUND_MS),
     ];
     return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [ready]);
+
+  /* ── the Elder speaks first: his one line is typed out, not faded in.
+     Reduced motion: the line simply appears, whole. Re-types if the
+     language changes while the room is up. ── */
+  useEffect(() => {
+    if (!lineOne) return;
+    if (reducedRef.current) { setTypedLen(roomLine.length); return; }
+    setTypedLen(0);
+    let i = 0;
+    const iv = window.setInterval(() => {
+      i += 1;
+      setTypedLen(i);
+      if (i >= roomLine.length) window.clearInterval(iv);
+    }, TYPE_MS);
+    return () => window.clearInterval(iv);
+  }, [lineOne, roomLine]);
+
+  /* ── a taste of the reading voice, rotating under the hold prompt.
+     Reduced motion: the first line simply stays. ── */
+  useEffect(() => {
+    if (!ready || reducedRef.current) return;
+    let swap: number | null = null;
+    const iv = window.setInterval(() => {
+      setSampleIn(false);
+      swap = window.setTimeout(() => {
+        setSampleIdx((i) => (i + 1) % SAMPLE_KEYS.length);
+        setSampleIn(true);
+      }, 650);
+    }, 5600);
+    return () => { window.clearInterval(iv); if (swap !== null) window.clearTimeout(swap); };
   }, [ready]);
 
   /* ── keyboard, with no focus yet. Nothing is focused on a cold open (a
@@ -486,6 +526,9 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
     });
     const onHide = () => { if (document.visibilityState === 'hidden') gustHaptic.cancel(); };
     document.addEventListener('visibilitychange', onHide);
+    /* the door answering the hand: two knocks during the push (lib/portalPulse.ts) */
+    const pulseFired = new Set<HoldPulseId>();
+    let crackAtMs = -1;
     let lite = false, dtEma = 16, fxBroken = false;
     let rays: { a: number; w: number; s: number; ph: number }[] = [];
     let streaks: { x: number; y: number; dir: number; sp: number; len: number; w: number; a: number }[] = [];
@@ -629,6 +672,19 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
       set('--cast', cast);
       set('--hintop', 1 - smoothstep(0.04, 0.22, p));
       set('--lineop', 1 - smoothstep(0.66, 0.86, p));
+      /* the door answers the hand: the crack and settle knocks, with a visible
+         shudder on the crack so hand, eye and ear agree on the moment */
+      if (shouldRearm(p) && crossedAtRef.current === null) { pulseFired.clear(); crackAtMs = -1; }
+      const due = duePulse(p, modeRef.current, pulseFired);
+      if (due && !reduced && document.visibilityState !== 'hidden' && lureRef.current?.getState() !== 'off') {
+        pulseFired.add(due.id);
+        if (due.id === 'crack') crackAtMs = now;
+        try {
+          if (typeof navigator.vibrate === 'function') navigator.vibrate([...due.pattern]);
+          else sw?.tick();
+        } catch { /* a vibrate that throws is a platform that does not do this */ }
+      }
+      set('--jolt', reduced ? 0 : crackJolt(crackAtMs < 0 ? -1 : now - crackAtMs));
       // The way out never fades away: as the door opens and the scene brightens it dims only slightly and
       // is backed more firmly (darker pill, lighter text) so it stays readable over the glow.
       set('--skipop', 1 - 0.15 * smoothstep(0.25, 0.5, p));
@@ -1014,7 +1070,7 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           --dw: 19vh; --dh: 48vh; --cy: 54%;
           --lineop: 1; --skipop: 1; --skipboost: 0;
           --open: 0; --scale: 1; --kbp: 0; --shx: 0; --shy: 0; --warm: 0; --room: 1; --bloom: 0;
-          --adjust: 0; --ignite: 0; --cast: 0; --hintop: 1;
+          --adjust: 0; --ignite: 0; --cast: 0; --hintop: 1; --jolt: 0;
         }
         .portal-root[data-ready="true"] { background: transparent; }
         .portal-root[data-leaving="true"] { opacity: 0; pointer-events: none; }
@@ -1089,11 +1145,11 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
         }
         .portal-leaf--l {
           left: 0; transform-origin: 0 50%;
-          transform: scaleX(calc(1 - var(--open) - 0.012 * var(--ignite))) skewY(calc(var(--open) * -3.5deg));
+          transform: scaleX(calc(1 - var(--open) - 0.012 * var(--ignite))) skewY(calc(var(--open) * -3.5deg - var(--jolt) * 1.1deg));
         }
         .portal-leaf--r {
           right: 0; transform-origin: 100% 50%;
-          transform: scaleX(calc(1 - var(--open) - 0.012 * var(--ignite))) skewY(calc(var(--open) * 3.5deg));
+          transform: scaleX(calc(1 - var(--open) - 0.012 * var(--ignite))) skewY(calc(var(--open) * 3.5deg + var(--jolt) * 1.1deg));
         }
         .portal-leaf-tone {
           position: absolute; inset: 0; opacity: var(--adjust);
@@ -1188,7 +1244,7 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           position: absolute; left: 50%; top: -2%; bottom: -2%;
           width: calc(var(--dw) * 0.55); transform: translateX(-50%);
           pointer-events: none; mix-blend-mode: screen;
-          opacity: calc(var(--ignite) * (1 - var(--open)));
+          opacity: calc(var(--ignite) * (1 - var(--open)) * (1 + var(--jolt)));
         }
         .portal-seam-inner {
           position: absolute; inset: 0;
@@ -1229,6 +1285,19 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
         .portal-line.is-in { opacity: var(--lineop); transform: translateY(0); }
         .portal-line--cross { position: absolute; left: 0; right: 0; top: 0; }
         .portal-line.is-out { opacity: 0; transition-duration: 0.7s; }
+        /* Screen readers get the Elder's line whole, once; the typed reveal
+           on screen is decoration. */
+        .portal-vh {
+          position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+          overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+          white-space: nowrap; border: 0;
+        }
+        .portal-caret {
+          display: inline-block; width: 1px; height: 0.95em; margin-left: 2px;
+          vertical-align: -0.12em; background: currentColor;
+          animation: portalCaret 1.05s steps(2, start) infinite;
+        }
+        @keyframes portalCaret { 0%, 45% { opacity: 0.9; } 50%, 100% { opacity: 0; } }
 
         /* Invisible twin of the narration with every line present, so the door
            can be fitted to the space the full text will need. */
@@ -1254,6 +1323,18 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           font-family: 'Gentium Plus', Georgia, serif; font-style: italic;
           font-size: 14px; letter-spacing: 0.1em; color: #6c7b8d; opacity: 0.85;
         }
+        /* One rotating line of the reading voice: what is behind the door,
+           seen before it is opened. */
+        .portal-sample {
+          display: block; margin: 10px auto 0; max-width: min(560px, 86vw);
+          white-space: normal;
+          font-family: 'Gentium Plus', Georgia, serif; font-style: italic;
+          font-size: 14px; line-height: 1.5; letter-spacing: 0.04em;
+          color: #7e8fa3;
+          color: color-mix(in srgb, #e6cf9f calc(var(--warm) * 100%), #7e8fa3);
+          opacity: 0; transition: opacity 0.65s ease;
+        }
+        .portal-sample.is-in { opacity: 0.9; }
 
         .portal-hit {
           position: absolute; z-index: 4; left: 50%; top: var(--cy);
@@ -1331,6 +1412,7 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           bottom: 30px; left: 6vw; transform: none; text-align: left;
         }
         .portal-root[data-compact="true"] .portal-hint-word { padding-left: 0; }
+        .portal-root[data-compact="true"] .portal-sample { display: none; }
         @media (max-width: 420px) {
           .portal-bypass-row { gap: 8px; }
           .portal-bypass-row .portal-skip { font-size: 12px; letter-spacing: 0.1em; padding: 9px 10px; }
@@ -1389,18 +1471,22 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           <canvas ref={canvasRef} className="portal-canvas" aria-hidden="true" />
 
           <div className="portal-text portal-text--measure" aria-hidden="true" ref={measureRef}>
-            <p className="portal-line">{t('portal.room_1')}</p>
-            <p className="portal-line">{t('portal.room_2')}</p>
+            <p className="portal-line">{roomLine}</p>
           </div>
 
           {/* Narration: the Elder's voice, witnessing. Real text, announced
               politely as each beat arrives. */}
           <div className="portal-text" aria-live="polite">
             <p className={'portal-line portal-line--1' + (lineOne ? ' is-in' : '') + (crossLine ? ' is-out' : '')}>
-              {lineOne ? t('portal.room_1') : ''}
-            </p>
-            <p className={'portal-line portal-line--2' + (lineTwo ? ' is-in' : '') + (crossLine ? ' is-out' : '')}>
-              {lineTwo ? t('portal.room_2') : ''}
+              {lineOne ? (
+                <>
+                  <span className="portal-vh">{roomLine}</span>
+                  <span aria-hidden="true">
+                    {roomLine.slice(0, typedLen)}
+                    {typedLen < roomLine.length ? <span className="portal-caret" /> : null}
+                  </span>
+                </>
+              ) : ''}
             </p>
             <p className={'portal-line portal-line--cross' + (crossLine ? ' is-in' : '')}>
               {crossLine ? t('portal.crossing') : ''}
@@ -1410,6 +1496,7 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
           <div className={'portal-hint' + (hint ? ' is-in' : '')} aria-hidden="true">
             <span className="portal-hint-word">{t('portal.hold')}</span>
             <span className="portal-hint-sub">{t('portal.hold_sub')}</span>
+            <span className={'portal-sample' + (sampleIn ? ' is-in' : '')}>{t(SAMPLE_KEYS[sampleIdx])}</span>
           </div>
 
           <button
