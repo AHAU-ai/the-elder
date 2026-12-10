@@ -8,6 +8,7 @@ import { useLanguage } from '../../lib/i18n/LanguageContext';
 import { useLocalizedLineages } from '../../lib/i18n/useLocalizedLineages';
 import { apiErrorMessage } from '../../lib/i18n/apiError';
 import type { MessageKey } from '../../lib/i18n/translate';
+import { COUNCIL_QUESTION_KEYS, type CouncilQuestion } from '../../lib/councilQuestions';
 import { LINEAGE_ARCHETYPES, ArchetypeCard } from '../../lib/archetypes';
 import OracleResponse from './OracleResponse';
 import CrisisNotice from './CrisisNotice';
@@ -539,17 +540,9 @@ function ArchetypesTab({ lineage, onAsk }: { lineage: LineageKey; onAsk?: () => 
 
 // ─── TAB: COUNCIL (existing oracle flow) ──────────────────────────────────────
 
-type CouncilQuestion = { label: string; text: string };
-const COUNCIL_QUESTION_KEYS: Array<[MessageKey, MessageKey]> = [
-  ['council.q1_label', 'council.q1_text'],
-  ['council.q2_label', 'council.q2_text'],
-  ['council.q3_label', 'council.q3_text'],
-  ['council.q4_label', 'council.q4_text'],
-  ['council.q5_label', 'council.q5_text'],
-];
 type AskMode = 'own' | 'choose';
 
-function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean }) {
+function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker, initialQuestion }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean; initialQuestion?: string | null }) {
   const { t, tp, languageName } = useLanguage();
   const lin = useLocalizedLineages()[lineage];
   const COUNCIL_QUESTIONS: CouncilQuestion[] = COUNCIL_QUESTION_KEYS.map(([label, text]) => ({ label: t(label), text: t(text) }));
@@ -563,7 +556,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // server grafts the prior chain); 'question' is the original free-text
   // council follow-up. null = neither chosen yet (the two-button fork shows).
   const [followMode, setFollowMode] = useState<null | 'deepen' | 'question'>(null);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialQuestion ?? '');
   const [selectedQ, setSelectedQ] = useState<CouncilQuestion | null>(null);
   const [history, setHistory] = useState<Message[]>([]);
   const [firstReading, setFirstReading] = useState<string | null>(null);
@@ -1021,7 +1014,8 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                   is true (set by onKeepAsCard above), otherwise TreeTeaser
                   could falsely claim recurrence on the unrelated default. */}
               {signedIn && <TreeTeaser accent={accent} currentMarker={cardOpen ? cardMarker : null} />}
-              {!signedIn && !priorMythContext && <SaveMythPrompt accent={accent} />}
+              {/* The sign-in offer waits until the first reading and closing settle. */}
+              {!signedIn && !priorMythContext && settled['first'] && <SaveMythPrompt accent={accent} />}
             </div>
           )}
         </div>
@@ -1217,9 +1211,12 @@ interface CouncilTabsProps {
    *  plus this component's local per-tab `tabPulse` bumps) up to that
    *  single instance instead. See Threshold.tsx's council branch. */
   onPulseChange?: (pulse: number) => void;
+  /** The one-tap threshold question (Threshold's 'question' phase): the
+   *  choice prefills the editable question. Only Consult submits. */
+  initialQuestion?: string | null;
 }
 
-export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange }: CouncilTabsProps) {
+export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange, initialQuestion }: CouncilTabsProps) {
   useElderPhase('council'); // a steady, low attention while seeker and Elder speak
   const [activeTab, setActiveTab] = useState<TabId>('council');
   const { t } = useLanguage();
@@ -1300,7 +1297,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
             switch gets a fresh entrance. */}
         {activeTab === 'mythology'  && <PhaseFade key="mythology"><MythologyTab  lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
         {activeTab === 'archetypes' && <PhaseFade key="archetypes"><ArchetypesTab lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
-        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} /></PhaseFade>}
+        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} initialQuestion={initialQuestion} /></PhaseFade>}
 
         {/* Advanced toggle */}
         <div style={{ textAlign: 'center', marginTop: 26 }}>
@@ -1336,4 +1333,4 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
       </div>
     </div>
   );
-}
+                          }
