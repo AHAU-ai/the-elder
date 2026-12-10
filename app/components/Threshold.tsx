@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import LineageSelector from '../LineageSelector';
+import ThresholdQuestion from './ThresholdQuestion';
 import { LineageKey, LINEAGES } from '../../lib/lineages';
 import { buildSystemPrompt } from '../../lib/system-prompt-builder';
 import OracleResponse from './OracleResponse';
@@ -143,12 +144,13 @@ function formatRelative(iso: string): string {
 }
 
 type Question = typeof QUESTIONS[number];
-type Phase = 'threshold' | 'myth-home' | 'myth-choice' | 'figure-arrival' | 'myth-transition' | 'lineage-select' | 'council' | 'idle' | 'loading' | 'reading' | 'thread' | 'error';
+type Phase = 'threshold' | 'question' | 'myth-home' | 'myth-choice' | 'figure-arrival' | 'myth-transition' | 'lineage-select' | 'council' | 'idle' | 'loading' | 'reading' | 'thread' | 'error';
 
 // Ceremonial intensity baseline per phase — the fire's felt presence at each stage.
 // 'loading' (divining) surges, 'error' gutters rather than surging.
 const PHASE_INTENSITY: Record<Phase, number> = {
   threshold: 0.26,
+  question: 0.3,
   'myth-home': 0.28,
   'myth-choice': 0.3,
   'figure-arrival': 0.3,
@@ -279,7 +281,7 @@ function OracleText({ text }: { text: string }) {
 // See that file's header for why it's entrance-only.
 
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
-export default function Threshold({ showReception = false }: { showReception?: boolean }) {
+export default function Threshold({ showReception = false, startWithQuestion = false }: { showReception?: boolean; startWithQuestion?: boolean }) {
   const { languageName, t, tp, locale } = useLanguage();
   const L = useLocalizedLineages();
   const formatRelative = (iso: string): string => {
@@ -295,7 +297,7 @@ export default function Threshold({ showReception = false }: { showReception?: b
   // picks myth-home / myth-choice / lineage-select. A returning supplicant
   // whose breath gate was skipped this tab (showReception=false) starts at
   // lineage-select; the signed-in fetches below redirect from there.
-  const [phase,        setPhase]        = useState<Phase>(showReception ? 'threshold' : 'lineage-select');
+  const [phase,        setPhase]        = useState<Phase>(startWithQuestion ? 'question' : showReception ? 'threshold' : 'lineage-select');
   // ── observability refs (anonymous, no PII) ──
   const _sid = useRef(typeof crypto !== 'undefined' ? crypto.randomUUID() : Math.random().toString(36).slice(2))
   const _t0  = useRef(Date.now())
@@ -344,7 +346,7 @@ export default function Threshold({ showReception = false }: { showReception?: b
   // once; webpack dedupes/caches the import so this is a no-op if the
   // Suspense boundary above already resolved it first.
   useEffect(() => {
-    if (phase === 'lineage-select') { importCouncilTabs(); }
+    if (phase === 'lineage-select' || phase === 'question') { importCouncilTabs(); }
   }, [phase])
 
 
@@ -361,6 +363,8 @@ export default function Threshold({ showReception = false }: { showReception?: b
   const [shakeKey,     setShakeKey]     = useState(0);
   const [lineage,      setLineage]      = useState<LineageKey>('default');
   const [thresholdQ,   setThresholdQ]   = useState<string | null>(null);
+  // Draft question to carry into the council. Only an explicit Consult sends it.
+  const [carriedQuestion, setCarriedQuestion] = useState<string | null>(null);
   const [remaining,    setRemaining]    = useState<number | null>(null);
   const [readyToRead,  setReadyToRead]  = useState<boolean>(false);
   // Beat-2 probing-instrument turn index (lib/beat2Instrument.ts). Inert for
@@ -806,6 +810,22 @@ export default function Threshold({ showReception = false }: { showReception?: b
     );
   }
 
+  if (phase === 'question') {
+    return (
+      <>
+        {/* Same hoisted-sibling FireAtmosphere pattern as every beat -- the
+            fire lit at the threshold holds through the question, too. */}
+        <FireAtmosphere soundEnabled={soundEnabled} intensity={fireIntensity} pulse={firePulse} />
+        <PhaseFade key="question">
+          <ThresholdQuestion
+            onChoose={(text) => { setCarriedQuestion(text); setPhase('lineage-select'); }}
+            onOwnWords={() => { setCarriedQuestion(null); setPhase('lineage-select'); }}
+          />
+        </PhaseFade>
+      </>
+    );
+  }
+
   if (phase === 'council') {
     return (
       <>
@@ -831,13 +851,14 @@ export default function Threshold({ showReception = false }: { showReception?: b
             soundEnabled={soundEnabled}
             pulse={firePulse}
             onPulseChange={setCouncilPulse}
-            onReturn={() => { setPriorMythContext(''); setContinuingMyth(null); setFigureContinue(false); setPendingMyth(null); setCouncilPulse(0); setPhase('lineage-select'); }}
+            onReturn={() => { setPriorMythContext(''); setContinuingMyth(null); setFigureContinue(false); setPendingMyth(null); setCouncilPulse(0); setCarriedQuestion(null); setPhase('lineage-select'); }}
             priorMythContext={priorMythContext || undefined}
             signedIn={!!authEmail}
             birthDate={typeof window !== 'undefined' ? localStorage.getItem('elder_birthdate') || undefined : undefined}
             hasMythStatement={!!currentMythStatement}
             figureContinue={figureContinue}
             isNewSeeker={!currentMythStatement && !savedMyths.some(m => m.lineageKey === lineage)}
+            initialQuestion={carriedQuestion}
           />
         </Suspense>
         </PhaseFade>
@@ -1273,4 +1294,4 @@ export default function Threshold({ showReception = false }: { showReception?: b
   // unreachable, so a future phase added without updating this comment
   // fails soft (blank) instead of crashing.
   return null;
-}
+                  }
