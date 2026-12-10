@@ -4,6 +4,7 @@ import { PRIMARY_MODEL, WELFARE_MODEL, FIGURE_SELECTOR_MODEL } from '@/lib/model
 import { assessWelfare } from '@/lib/welfareGate';
 import type { ModelJudge } from '@/lib/welfareGate';
 import { buildSystemPrompt } from '@/lib/system-prompt-builder';
+import { mintReceipt, newReadingId, readingKey, readingSaveEnabled, readReceipt } from '@/lib/privateReadingCrypto';
 import { MORE_TOKEN, clampSegmentIndex, assembleSegmentedReading, segmentedDeliveryApplies, SEGMENT_MAX, divineRateBucket } from '@/lib/segmentedDelivery';
 import { enforceImageFirst } from '@/lib/mythopoetics/imageBeforeExplanation';
 import { stripCorpusMarker } from '@/lib/corpusMarker';
@@ -224,6 +225,8 @@ export async function POST(req: NextRequest) {
     // client's count of segments already delivered; clamped server-side.
     segmented?: boolean;
     segment?: number;
+    privateReadingDraft?: unknown;
+    privateReadingReceipt?: unknown;
     // Figure Continuity: the seeker chose "continue as {figure}" at arrival.
     // Client-sent, so it is only ever honored through assembleFigureContext,
     // which evaluates every gate (flag, session, tier, register, welfare,
@@ -980,6 +983,7 @@ export async function POST(req: NextRequest) {
   let ceilingCategory: string | null = null;
   let archetypeName: string | null = null;
   let guardianRejectedFinal = false;
+  let privateReadingCompleteAttempt = false;
   // Figure Continuity: the validated offer from the final attempt's raw text,
   // or null. Reassigned every attempt (never OR-ed), like moreToCome.
   let mappingOfferCandidate: ParsedMappingOffer | null = null;
@@ -1052,6 +1056,7 @@ export async function POST(req: NextRequest) {
   }
 
   const rawText = guarded.text;
+  privateReadingCompleteAttempt = generationStopReason === 'end_turn';
   // Figure Continuity signal: parsed from the raw text, and every trace is
   // stripped from what the seeker and the dual guardian see, whether or not the
   // offer is honored (a no-op when the signal is absent, so text is unchanged).
@@ -1067,6 +1072,8 @@ export async function POST(req: NextRequest) {
       segmentIndex < SEGMENT_MAX - 1 &&
       !readyToRead &&
       rawText.includes(MORE_TOKEN);
+
+  if (!moreToCome && rawText.includes(MORE_TOKEN)) privateReadingCompleteAttempt = false;
 
   const ceilingMatch = rawText.match(/\u29c1CEILING:([^\u29c1]+)\u29c1/);
   ceilingCategory = ceilingMatch ? ceilingMatch[1].trim() : null;
@@ -1485,9 +1492,32 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Issue a receipt only for eligible, guardian-passed output. For continuations,
+  // the immediately preceding receipt must authenticate the entire earlier text.
+  // No write, no text in the receipt, no change to the generation path.
+  let privateReadingReceipt: string | null = null;
+  if (!sessionUserId && effectiveTier === 'seeker' && resolvedSessionMode === 'adult_individual' &&
+      languageName === 'English' && (body.mode === 'reading' || body.mode === 'council') &&
+      body.chainAction !== 'deepen' && welfare.tier === 'ordinary' &&
+      !readyToRead && !ceilingCategory && privateReadingCompleteAttempt &&
+      typeof body.privateReadingDraft === 'string' && readingSaveEnabled()) {
+    const key = readingKey()!;
+    const idx = segmentIndex ?? 0;
+    const priorText = idx > 0 ? (body.messages as Message[]).filter(m => m.role === 'assistant').slice(-idx).map(m => m.content.trim()).join('\n\n') : '';
+    const prior = idx > 0 ? readReceipt(key, body.privateReadingReceipt, priorText) : null;
+    if (idx === 0 || (prior && !prior.final && prior.draft === body.privateReadingDraft &&
+        prior.count === idx && prior.voice === voiceKey)) {
+      privateReadingReceipt = mintReceipt(key, {
+        id: prior?.id ?? newReadingId(), draft: body.privateReadingDraft,
+        iat: prior?.iat ?? Date.now(), count: idx + 1, final: !moreToCome, voice: voiceKey,
+      }, readingText.trim());
+    }
+  }
+
   return NextResponse.json(
     {
       text: cleanText,
+      ...(privateReadingReceipt ? { privateReadingReceipt } : {}),
       readyToRead,
       moreToCome,
       remaining: rl.remaining,
