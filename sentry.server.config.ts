@@ -31,6 +31,10 @@ Sentry.init({
 
   // Strip reading content from error events before sending.
   beforeSend(event) {
+    if (event.request?.url?.includes('/api/private-reading') || event.request?.url?.includes('/saved-reading')) {
+      // Save/claim routes can carry a draft, recipient or one-time proof.
+      return null;
+    }
     if (event.request?.data) {
       const data = event.request.data as Record<string, unknown>;
       if (data.reading)     delete data.reading;

@@ -1,0 +1,21 @@
+.panel { margin: 1.75rem auto; max-width: 38rem; padding: 1.3rem; width: min(100%, 38rem); box-sizing: border-box; border: 1px solid #8f764c; border-radius: 10px; background: #17110e; color: #f1e4d1; text-align: left; font: 1rem/1.55 'Gentium Plus', Georgia, serif; }
+.panel h1, .panel h2 { margin: 0 0 .55rem; color: #f0c981; font-weight: 600; }
+.panel p { margin: .65rem 0; }
+.panel p:empty { display: none; }
+.panel label { display: block; margin: .7rem 0; }
+.panel input:not([type=checkbox]) { display: block; width: 100%; max-width: 27rem; box-sizing: border-box; padding: .55rem .7rem; border: 1px solid #8f764c; border-radius: 4px; background: #231a14; color: #fff1e1; font: inherit; }
+.panel input[type=checkbox] { margin-right: .35rem; accent-color: #f0c981; }
+.panel button { padding: .52rem .85rem; margin: .2rem 0; border: 1px solid #c69a58; border-radius: 4px; background: #302017; color: #ffdd9b; font: inherit; cursor: pointer; }
+.panel button:disabled { opacity: .6; cursor: default; }
+.panel a { color: #ffdd9b; text-decoration: underline; }
+.panel button:focus-visible, .panel a:focus-visible, .panel input:focus-visible { outline: 2px solid #ffd183; outline-offset: 3px; }
+.code { font: 600 1.45rem/1.6 monospace; letter-spacing: .12em; }
+.reading { white-space: pre-wrap; overflow-wrap: anywhere; }
+.shell { position: relative; z-index: 2; margin: 0 auto; max-width: 40rem; min-height: 80vh; padding: 5rem 1rem 3rem; }
+.demo { color: #f2d9ae; background: #211710; padding: 1rem; border-radius: 6px; }
+@media (max-width: 500px) {
+  .shell { padding-top: 4.2rem; }
+  .panel { padding: 1rem; margin-top: 1rem; }
+  .panel h1 { font-size: 1.75rem; line-height: 1.2; }
+  .demo { padding: .75rem; font-size: .8rem; }
+}

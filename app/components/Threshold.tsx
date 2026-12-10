@@ -383,6 +383,7 @@ export default function Threshold({ showReception = false, startWithQuestion = f
   // reads this instead of firePulse while that phase is active.
   const [councilPulse, setCouncilPulse] = useState(0);
 
+  const [savedReadingAvailable, setSavedReadingAvailable] = useState(false);
   const [authEmail,        setAuthEmail]        = useState<string | null>(null);
   const [savedMyths,       setSavedMyths]        = useState<MythEntry[]>([]);
   // Myth-as-home (Part A §1/§2). Server-computed, read once at session
@@ -449,6 +450,7 @@ export default function Threshold({ showReception = false, startWithQuestion = f
       .then(data => {
         if (!data?.email) { setMemberDataSettled(true); return; }
         setAuthEmail(data.email);
+        setSavedReadingAvailable(data.savedReadingAvailable === true);
         setPairingsLink(readPairingsCapability(data));
         const mythsDone = fetch('/api/myth').then(r => r.json()).then(d => {
           const myths = d?.myths ?? [];
@@ -1208,6 +1210,7 @@ export default function Threshold({ showReception = false, startWithQuestion = f
         {authEmail && (
           <div className="threshold-account-links">
             <span>{t('threshold.signed_in_as', { email: authEmail })}</span>
+            {savedReadingAvailable && <a className="threshold-pairings-link" href="/saved-reading" lang="en">Saved reading</a>}
             <PortalDoorChoice />
             <AppWayfinding placement="footer" />
             {pairingsLink && (
@@ -1294,4 +1297,4 @@ export default function Threshold({ showReception = false, startWithQuestion = f
   // unreachable, so a future phase added without updating this comment
   // fails soft (blank) instead of crashing.
   return null;
-                  }
+}

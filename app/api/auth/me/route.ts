@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
+import { readingKey, readingSaveEnabled } from '@/lib/privateReadingCrypto';
 import { getSessionUserId } from '@/lib/auth';
 import { figureContinuityEnabled } from '@/config/returning-features';
 import { assessPairingsAccess } from '@/lib/returning/figureContinuity';
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
         pairings = false;
       }
     }
-    return NextResponse.json({ email: rows[0].email, ...(pairings ? { figureContinuity: { pairings: true } } : {}) });
+    return NextResponse.json({ email: rows[0].email, ...(process.env.VERCEL_ENV !== 'preview' && readingKey() && (readingSaveEnabled() || process.env.ELDER_PRIVATE_READING_ACCESS === 'true') ? { savedReadingAvailable: true } : {}), ...(pairings ? { figureContinuity: { pairings: true } } : {}) });
   } catch (err) {
     console.error('[auth/me] Failed to look up user:', err);
     return NextResponse.json({ email: null });
