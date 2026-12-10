@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../lib/i18n/apiError';
 import type { MessageKey } from '../../lib/i18n/translate';
 import { LINEAGE_ARCHETYPES, ArchetypeCard } from '../../lib/archetypes';
 import OracleResponse from './OracleResponse';
+import CrisisHelpLink from './CrisisHelpLink';
 import CrisisNotice from './CrisisNotice';
 import ReadingSegment from './ReadingSegment';
 import { startHeartbeatDrum, stopHeartbeatDrum, INQUIRY_BPM } from '../../lib/heartbeatDrum';
@@ -940,6 +941,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                   padding: '8px 18px', cursor: 'pointer', textTransform: 'uppercase',
                 }}>{t('council.rekindle')}</button>
               )}
+              <div><CrisisHelpLink /></div>
             </div>
           )}
           {firstReading && !loading && (
@@ -1336,4 +1338,4 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
       </div>
     </div>
   );
-}
+      }
