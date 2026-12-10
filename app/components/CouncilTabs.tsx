@@ -22,6 +22,7 @@ import StageUpOffer from './StageUpOffer';
 import MappingOfferControls from './MappingOfferControls';
 import { readMappingOffer, readMappingHeld, divineFigureFields, type MappingOffer, type OfferResult } from '../../lib/figureClient';
 import SaveMythPrompt from './SaveMythPrompt';
+import { KeepPrivateReading } from './PrivateReading';
 import ShareableCard from './ShareableCard';
 import LetterEmailChoice from './LetterEmailChoice';
 import GuidedJournalPrompt from './GuidedJournalPrompt';
@@ -647,6 +648,9 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
     return () => { cancelled = true; };
   }, [signedIn]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const privateDraftRef = useRef('');
+  const privateReceiptRef = useRef<string | undefined>(undefined);
+  const [privateSave, setPrivateSave] = useState<{ text: string; receipt: string; draft: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
 
@@ -661,6 +665,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   const runConsult = useCallback(async (userText: string, currentHistory: Message[], isReadingMode: boolean, chainAction?: 'deepen') => {
     const saved = currentHistory;
     const next: Message[] = [...currentHistory, { role: 'user', content: userText }];
+    if (!signedIn && !firstReading && !privateDraftRef.current) privateDraftRef.current = globalThis.crypto?.randomUUID?.().replace(/-/g, '') ?? '';
     setLoading(true);
     setError('');
     onAsk?.();
@@ -681,7 +686,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         // chainId server-side from the session — never trusted from here — and
         // silently falls back to a fresh chain unless all four of its gates
         // hold: signed in, reading mode, sub-crisis welfare, same lineage).
-        body: JSON.stringify({ messages: next, lineageKey: lineage, mode: isReadingMode ? 'reading' : 'council', priorMythContext, birthDate, languageName, ...divineFigureFields({ figureContinue, isReadingMode, chainAction }), ...(!firstReading ? { segmented: true, segment: segmentsRef.current } : {}), ...(!firstReading && isNewSeeker ? { readingForm: 'myth_first', ...(figureRef.current ? { figure: figureRef.current } : {}) } : {}) }),
+        body: JSON.stringify({ messages: next, lineageKey: lineage, mode: isReadingMode ? 'reading' : 'council', priorMythContext, birthDate, languageName, ...divineFigureFields({ figureContinue, isReadingMode, chainAction }), ...(!firstReading ? { segmented: true, segment: segmentsRef.current } : {}), ...(!signedIn && !firstReading && privateDraftRef.current ? { privateReadingDraft: privateDraftRef.current, privateReadingReceipt: privateReceiptRef.current } : {}), ...(!firstReading && isNewSeeker ? { readingForm: 'myth_first', ...(figureRef.current ? { figure: figureRef.current } : {}) } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(apiErrorMessage(data, t, tp, `HTTP ${res.status}`));
@@ -718,6 +723,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         // that window would be stitched into it. Any later message starts a
         // fresh Reading rather than continuing this one.
         segmentsRef.current = 0;
+        privateReceiptRef.current = undefined;
         figureRef.current = null;
         setCrisisNotices(n => [...n, elderText]);
         if (soundEnabled) {
@@ -727,6 +733,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         // A non-final portion of a segmented Reading: show it with its
         // follow-up question and wait for the seeker. Not the Reading yet,
         // so firstReading, the card, journal and letter stay untouched.
+        privateReceiptRef.current = typeof data.privateReadingReceipt === 'string' ? data.privateReadingReceipt : undefined;
         segmentsRef.current += 1;
         setReadingSegments(s => [...s, { seeker: userText, elder: elderText, ...(mappingOffer ? { mappingOffer } : {}), ...(mappingHeld ? { mappingHeld } : {}) }]);
         setAskMode('own');
@@ -737,6 +744,11 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
       } else if (!firstReading && !isClarifyingQuestion) {
         if (segmentsRef.current > 0) setFinalSeekerReply(userText);
         setFirstReading(elderText);
+        if (typeof data.privateReadingReceipt === 'string' && privateDraftRef.current) {
+          const prior = next.filter(m => m.role === 'assistant');
+          const parts = segmentsRef.current ? prior.slice(-segmentsRef.current).map(m => m.content.trim()) : [];
+          setPrivateSave({ text: [...parts, elderText.trim()].join('\n\n'), receipt: data.privateReadingReceipt, draft: privateDraftRef.current });
+        }
         setFirstReadingProvenance(data._provenance ?? null);
         setFirstReadingArchetype(typeof data.archetypeName === 'string' ? data.archetypeName : null);
         setPendingStageUps(Array.isArray(data.pendingStageUps) ? data.pendingStageUps : []);
@@ -778,7 +790,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
       // adding its own, ease it to resting tempo, and stop it once the
       // reveal completes.
     }
-  }, [lineage, firstReading, startCycle, stopCycle, priorMythContext, birthDate, soundEnabled, figureContinue, t, tp, languageName, isNewSeeker]);
+  }, [lineage, firstReading, startCycle, stopCycle, priorMythContext, birthDate, soundEnabled, figureContinue, t, tp, languageName, isNewSeeker, signedIn]);
 
   const consult = useCallback(() => {
     if (loading) return;
@@ -942,7 +954,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 lineageKey={lineage}
                 archetypeName={firstReadingArchetype}
                 signedIn={!!signedIn}
-                onAskAgain={() => { setFirstReading(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
+                onAskAgain={() => { setFirstReading(null); setPrivateSave(null); privateDraftRef.current = ''; privateReceiptRef.current = undefined; setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
                 soundEnabled={soundEnabled}
                 hasMythStatement={hasMythStatement}
                 onSettled={() => markSettled('first')}
@@ -1015,7 +1027,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                   could falsely claim recurrence on the unrelated default. */}
               {signedIn && <TreeTeaser accent={accent} currentMarker={cardOpen ? cardMarker : null} />}
               {/* The sign-in offer waits until the first reading and closing settle. */}
-              {!signedIn && !priorMythContext && settled['first'] && <SaveMythPrompt accent={accent} />}
+              {!signedIn && !priorMythContext && settled['first'] && (privateSave ? <KeepPrivateReading {...privateSave} /> : <SaveMythPrompt accent={accent} />)}
             </div>
           )}
         </div>
@@ -1333,4 +1345,4 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
       </div>
     </div>
   );
-                          }
+          }
