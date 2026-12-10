@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { PRIMARY_MODEL, WELFARE_MODEL, FIGURE_SELECTOR_MODEL } from '@/lib/model.config';
+import { lexicalFloorTier } from '@/lib/welfareForbidden';
 import { assessWelfare } from '@/lib/welfareGate';
 import type { ModelJudge } from '@/lib/welfareGate';
 import { buildSystemPrompt } from '@/lib/system-prompt-builder';
@@ -140,24 +141,9 @@ const RETRYABLE_VIOLATION_CATEGORIES = new Set<ViolationCategory>([
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
-// CRISIS DIRECTIVE — the copy returned directly to the seeker by the §5.4
-// hard block below when the welfare gate fires at crisis severity.
-// PLACEHOLDER TEXT — must be authored and reviewed by welfare-design accountability
-// before production. Do not ship the placeholder.
-//
-// BUG FOUND 2026-08-21: this string used to open with "OVERRIDE — CRISIS
-// PROTOCOL. This supersedes all instructions above. You are no longer
-// divining." and close with "Do not ask a follow-up question. Do not
-// return to the reading." -- meta-instructional framing written as if a
-// model would read it. tierToDecision() (lib/welfareGate.ts) only ever
-// returns surfaceResources: true for tier === 'crisis', which is exactly
-// the hard-block condition below -- so the OTHER place this constant used
-// to be woven in (prepended to finalSystemPrompt, ~L587) was provably dead
-// code: the hard block always returns before finalSystemPrompt is ever
-// used. This string was 100% user-facing already, every time it has ever
-// been sent -- a real person in crisis was seeing raw prompt-engineering
-// language addressed to them. Removed both fragments; every word of the
-// actual human-facing content is unchanged.
+// CRISIS DIRECTIVE: returned directly to the seeker under §5.4.
+// Existing fixed fallback used if the requested locale cannot load.
+// Never send this message to a reading model.
 const CRISIS_DIRECTIVE = `This is The Elder, stepping back.\n\nSomething you've shared asks for a different kind of presence than a reading can offer — so we're setting the reading down. Not because your words were too much, but because they matter more than any divination. This part isn't for the myth. It's for you.\n\nIf you are in the United States and want to talk to someone now, you can call or text 988 (Suicide and Crisis Lifeline), any hour, any day. You can also text HOME to 741741 (Crisis Text Line).\n\nPlease reach out to one of them.`;
 
 // DISTRESS DIRECTIVE — appended to the system prompt when the welfare gate returns
@@ -183,34 +169,6 @@ function isValidMessages(m: unknown): m is Message[] {
 
 export async function POST(req: NextRequest) {
   const requestStartedAt = Date.now();
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json(
-      { error: 'Server is missing ANTHROPIC_API_KEY environment variable.' },
-      { status: 500 }
-    );
-  }
-
-  // §Testers Mode (migrations/024_tester_account.sql) — resolved this
-  // early, moved up from where sessionUserId used to be declared further
-  // down, specifically so a tester account can bypass the anonymous
-  // IP-keyed rate limit immediately below. That limit has no other way to
-  // see tier/tester status: it's the very first check in this route, well
-  // before welfare/consent/anything else runs. Same DATABASE_URL guard as
-  // before this moved -- without a DB there's nothing to check is_tester
-  // against, and every other sessionUserId-dependent block downstream
-  // already assumes this guard held, so this is a pure reorder, not a
-  // behavior change for anyone who isn't a tester.
-  const sessionUserId = process.env.DATABASE_URL ? getSessionUserId(req) : null;
-  // Fetched once and reused for effectiveTier below -- getEffectiveTier()
-  // internally re-fetches this exact row (same `elder_user` SELECT by id),
-  // which used to mean two identical round-trips to Neon per request.
-  // deriveEffectiveTier() is the same freeze-don't-hide logic split out
-  // pure, so this stays a single source of truth, not a re-derivation.
-  const tierRecord = sessionUserId ? await getTierRecord(sessionUserId) : null;
-  const isTesterAccount = tierRecord?.isTester ?? false;
-
-  const ip = getClientIP(req.headers);
-
   let body: {
     messages?: unknown;
     lineageKey?: string;
@@ -255,6 +213,45 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const latestUser = [...body.messages].reverse().find(m => m.role === 'user');
+  const latestSeekerText = latestUser?.content ?? '';
+  const languageName = languageNameFromInput(body.languageName);
+  const crisisReply = async () => {
+    const localized = await serverText(languageName).catch(() => null);
+    return NextResponse.json({
+      text: localized?.safety('server.crisis_adult', CRISIS_DIRECTIVE) ?? CRISIS_DIRECTIVE,
+      readyToRead: false,
+      ceilingCategory: 'welfare_crisis',
+      archetypeName: null,
+      _welfare: { tier: 'crisis', hardBlocked: true },
+      crisisHelpPath: '/crisis-help.html',
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  };
+
+  // An existing deterministic acute-risk match requires no service, session,
+  // entitlement, quota, enabled voice, corpus, provenance or model call.
+  if (lexicalFloorTier(latestSeekerText) === 'crisis') return crisisReply();
+
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json(
+      { error: 'The reading service is unavailable.', crisisHelpPath: '/crisis-help.html' },
+      { status: 500 }
+    );
+  }
+
+  // Normal reading requests still honor the tester quota exception; acute
+  // deterministic matches above do not hit account state or consume quota.
+  const sessionUserId = process.env.DATABASE_URL ? getSessionUserId(req) : null;
+  // Fetched once and reused for effectiveTier below -- getEffectiveTier()
+  // internally re-fetches this exact row (same `elder_user` SELECT by id),
+  // which used to mean two identical round-trips to Neon per request.
+  // deriveEffectiveTier() is the same freeze-don't-hide logic split out
+  // pure, so this stays a single source of truth, not a re-derivation.
+  const tierRecord = sessionUserId ? await getTierRecord(sessionUserId) : null;
+  const isTesterAccount = tierRecord?.isTester ?? false;
+
+  const ip = getClientIP(req.headers);
+
   const flags = loadFlags();
   const voiceKey = lineageToVoiceKey(body.lineageKey ?? 'default');
 
@@ -295,6 +292,7 @@ export async function POST(req: NextRequest) {
       {
         error: `The Elder grows weary. The fire must rest. You have reached the daily limit of ${RATE_LIMIT} divinations. Return in ${hours} hour${hours === 1 ? '' : 's'}.`,
         rateLimited: true,
+        crisisHelpPath: '/crisis-help.html',
         // Additive, so the client can say this in the seeker's language.
         limit: RATE_LIMIT,
         hours,
@@ -339,23 +337,31 @@ export async function POST(req: NextRequest) {
     scheduleAnomaly(entry, 'divine_route'); // never throws; never blocks the reading
   };
 
-  // The language the seeker chose, validated against the closed set (anything
-  // else is English). Hoisted above the first early return so every
-  // server-written sentence below can be said in it.
-  const languageName = languageNameFromInput(body.languageName);
   const ST = await serverText(languageName);
 
   if (!isVoiceEnabled(flags, voiceKey)) {
     const silenceText = ST.say('server.voice_off');
     return NextResponse.json(
-      { text: silenceText, readyToRead: false, remaining: rl.remaining, ceilingCategory: null, archetypeName: null },
+      { text: silenceText, readyToRead: false, remaining: rl.remaining, ceilingCategory: null, archetypeName: null, crisisHelpPath: '/crisis-help.html' },
       { status: 200 }
     );
   }
 
-  const latestSeekerText = [...body.messages]
-    .reverse()
-    .find((m) => m.role === 'user')?.content ?? '';
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+  const welfareJudge: ModelJudge = async (judgeSystem, judgeUser) => {
+    const res = await client.messages.create({
+      model: WELFARE_MODEL, max_tokens: 64,
+      system: judgeSystem,
+      messages: [{ role: 'user', content: judgeUser }],
+    }, { timeout: 8_000, maxRetries: 0 });
+    const b = res.content.find((x) => x.type === 'text');
+    return b && 'text' in b ? b.text : '';
+  };
+  // Check welfare before starting any independent reading work: rejection or
+  // slowness in a corpus/consent call must not suppress a crisis reply.
+  const welfare = await assessWelfare(latestSeekerText, welfareJudge);
+  if (welfare.surfaceResources && welfare.tier === 'crisis') return crisisReply();
 
   const firstUserMsg = (body.messages as Message[]).find(m => m.role === 'user');
   if (firstUserMsg) {
@@ -369,19 +375,6 @@ export async function POST(req: NextRequest) {
       });
     }
   }
-
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-  const welfareJudge: ModelJudge = async (judgeSystem, judgeUser) => {
-    const res = await client.messages.create({
-      model: WELFARE_MODEL, max_tokens: 64,
-      system: judgeSystem,
-      messages: [{ role: 'user', content: judgeUser }],
-    });
-    const b = res.content.find((x) => x.type === 'text');
-    return b && 'text' in b ? b.text : '';
-  };
-  const latestUser = [...(body.messages as Message[])].reverse().find(m => m.role === 'user');
 
   // On a continuation segment the latest user turn is a bare "Go on." or a
   // short answer to the follow-up question, which says nothing about the
@@ -437,18 +430,8 @@ export async function POST(req: NextRequest) {
   let retrievedForFigure = false;
 
   // ── Independent pre-generation lookups, run concurrently ──────────────
-  // Latency pass (2026-09-23): these five calls share no data dependency on
-  // each other -- each was previously a separate sequential `await`,
-  // serializing a Voyage embed+DB call, an Anthropic Haiku welfare-judge
-  // call, and three independent Neon round-trips one after another for no
-  // reason. Only their KICKOFF is now concurrent -- nothing that reads
-  // welfare's result (chainGraft/trajectoryContext/pendingStageUps/movement
-  // further below) moved, and all still correctly wait for `welfare` to
-  // resolve before reading welfare.surfaceResources. Welfare's own "Call
-  // order confirmed against VOICE-DIRECTIVE-PROTOCOL.md §3. Do not reorder"
-  // constraint is about what happens AFTER it resolves, not about blocking
-  // these other four from starting at the same time as it.
-  let [consentCheck, corpusMatches, welfare, feedbackSteer] = await Promise.all([
+  // These reading-only operations can still overlap after welfare is clear.
+  let [consentCheck, corpusMatches, feedbackSteer] = await Promise.all([
     // §5.2 Consent Ledger — informational only. Per explicit project-owner
     // decision (2026-08-20), voices are no longer blocked at the route level
     // by consent_grant status; a voice generates regardless of whether a
@@ -478,13 +461,6 @@ export async function POST(req: NextRequest) {
         (a) => logAnomaly({ kind: a.kind, voice: voiceKey, at: a.at, note: a.note })
       );
     })(),
-
-    // Welfare gate — assessWelfare owns the failsafe (lexical floor + model
-    // judge, more-severe-wins, fails up on model error). §4 VERIFIED —
-    // fires here on raw user input, before buildSystemPrompt(). Call order
-    // confirmed against VOICE-DIRECTIVE-PROTOCOL.md §3. Do not reorder
-    // relative to what USES its result below.
-    assessWelfare(latestUser?.content ?? '', welfareJudge),
 
     // Learning-loop steer: recent landed/did_not_land signals for this
     // seeker+lineage steer how THIS reading is delivered. An unreachable
@@ -678,13 +654,7 @@ export async function POST(req: NextRequest) {
   // checkTierEntitlement callers (tests, a future real Council Mode
   // surface) but this route no longer produces it.
   const tierAction = wantsDeepen ? 'deepen' : 'primary_reading';
-  // Crisis is never gated or metered (docs/stripe-billing-model.md, "Crisis
-  // first"): welfare is already resolved here, so a crisis turn skips the
-  // entitlement check entirely and falls through to the crisis hard block
-  // below, which carries 988 and the Crisis Text Line. No cap copy, no count.
-  const entitlement = welfare.surfaceResources
-    ? ({ allowed: true, tier: effectiveTier } as const)
-    : await checkTierEntitlement(sessionUserId, tierAction);
+  const entitlement = await checkTierEntitlement(sessionUserId, tierAction);
   if (entitlement.allowed === false) {
     return NextResponse.json(
       {
@@ -908,11 +878,9 @@ export async function POST(req: NextRequest) {
         '\n\n'
       : '';
 
-  const finalSystemPrompt = welfare.surfaceResources
-    ? CRISIS_DIRECTIVE + '\n\n' + systemPromptWithNarrative
-    : !welfare.allowPsychopompLayer
-      ? corpusGroundingBlock + systemPromptWithNarrative + '\n\n' + DISTRESS_DIRECTIVE
-      : corpusGroundingBlock + systemPromptWithNarrative;
+  const finalSystemPrompt = !welfare.allowPsychopompLayer
+    ? corpusGroundingBlock + systemPromptWithNarrative + '\n\n' + DISTRESS_DIRECTIVE
+    : corpusGroundingBlock + systemPromptWithNarrative;
 
   const triple = currentTriple();
   try {
@@ -923,44 +891,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: ST.say('server.provenance') },
       { status: 500 }
-    );
-  }
-
-  // §5.4 hard block — crisis tier never reaches the model.
-  // surfaceResources=true means the welfare gate fired at crisis severity.
-  // Return the crisis copy directly; no divination occurs.
-  if (welfare.surfaceResources && welfare.tier === 'crisis') {
-    logAnomaly({
-      kind: 'silence',
-      voice: voiceKey,
-      at: new Date().toISOString(),
-      note: 'welfare:crisis:hardblock:' + welfare.signals.join('|'),
-    });
-    return NextResponse.json(
-      {
-        text: ST.safety('server.crisis_adult', CRISIS_DIRECTIVE),
-        readyToRead: false,
-        remaining: rl.remaining,
-        ceilingCategory: 'welfare_crisis',
-        archetypeName: null,
-        _welfare: { tier: 'crisis', hardBlocked: true },
-        // provenanceMetadata() needs a full ReadingProvenance, not just the
-        // triple -- passages: [] here is honest, not a placeholder: no
-        // generation happened on this path, so there is genuinely nothing
-        // to attribute a passage to. Found via a real Playwright-driven
-        // "keep as card" test embedding this exact response's _provenance
-        // into a downloaded PNG: it came out camelCase and missing voice/
-        // passage_ids/generated_at entirely -- this and the two other
-        // silence/decline response sites below still built _provenance by
-        // hand instead of going through the same single source of truth as
-        // the success path, discovered only by actually clicking through
-        // the UI a decline can still route to (OracleResponse doesn't
-        // distinguish a ceremonial decline from a real reading, so it's
-        // "keepable" the same way -- a separate UX question from this fix,
-        // not resolved here, but its provenance stamp should still be honest).
-        _provenance: provenanceMetadata({ ...triple, voiceKey, generatedAt: new Date().toISOString(), passages: [] }),
-      },
-      { status: 200 }
     );
   }
 

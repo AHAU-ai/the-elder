@@ -10,6 +10,7 @@ import PresenceAtmosphere from "@/app/components/PresenceAtmosphere";
 import HearthHour from "@/app/components/HearthHour";
 import { ElderLogoMark } from "@/app/components/ElderLogo";
 import { CeremonyFrame } from "@/app/components/Ornament";
+import CrisisHelpLink from "@/app/components/CrisisHelpLink";
 import AppWayfinding from "@/app/components/AppWayfinding";
 import { ElderPresenceProvider } from "@/app/components/ElderPresence";
 
@@ -111,6 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               so Tab reaches it after the page's own controls (the portal door
               claims the first Tab on a cold open). See LanguageToggle.tsx. */}
           <LanguageToggle />
+          <CrisisHelpLink persistent />
           </ElderPresenceProvider>
         </LanguageProvider>
       </body>
