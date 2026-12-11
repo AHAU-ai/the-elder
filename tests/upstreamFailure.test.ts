@@ -20,7 +20,6 @@ import {
   alertUpstreamFailure,
   reportModelFailure,
   withModelAlert,
-  _resetUpstreamAlertDedupe,
 } from "../lib/upstreamAlert";
 
 let failures = 0;
@@ -73,13 +72,11 @@ async function main() {
   (globalThis as any).fetch = async (url: string, init: any) => { calls.push({ url, body: String(init?.body) }); return new Response("ok"); };
   try {
     delete process.env.ALERT_WEBHOOK_URL;
-    _resetUpstreamAlertDedupe();
     await alertUpstreamFailure({ route: "/api/divine", voiceKey: "ojer_tzij", upstream: { kind: "billing", status: 400 } });
     check("alert: no webhook when ALERT_WEBHOOK_URL unset", calls.length === 0);
     check("alert: greppable stderr line", lines.some((l) => l.includes("[ELDER_UPSTREAM_FAIL] kind=billing status=400 route=/api/divine voice=ojer_tzij")));
 
     process.env.ALERT_WEBHOOK_URL = "https://example.invalid/hook";
-    _resetUpstreamAlertDedupe();
     await alertUpstreamFailure({ route: "/api/divine", upstream: { kind: "billing", status: 400 } });
     await alertUpstreamFailure({ route: "/api/divine", upstream: { kind: "billing", status: 400 } });
     check("alert: same kind deduped to one webhook", calls.length === 1);
@@ -87,11 +84,11 @@ async function main() {
     check("alert: a different kind still alerts", calls.length === 2);
     check("alert: payload has no key/seeker material", !/sk-ant|messages|reading/i.test(calls[0].body.replace("Seekers are being told", "")));
 
-    (globalThis as any).fetch = async () => { throw new Error("network down"); };
-    _resetUpstreamAlertDedupe();
+    let deadWebhookAttempts = 0;
+    (globalThis as any).fetch = async () => { deadWebhookAttempts++; throw new Error("network down"); };
     let threw = false;
     try { await alertUpstreamFailure({ route: "/api/divine", upstream: { kind: "overloaded", status: 529 } }); } catch { threw = true; }
-    check("alert: a dead webhook never throws", threw === false);
+    check("alert: a dead webhook was attempted and never throws", deadWebhookAttempts === 1 && threw === false);
   } finally {
     globalThis.fetch = realFetch;
     console.error = realErr;
@@ -127,7 +124,6 @@ async function main() {
     console.error = (...a: unknown[]) => { seen.push(a.map(String).join(" ")); };
     delete process.env.ALERT_WEBHOOK_URL;
     try {
-      _resetUpstreamAlertDedupe();
       const credit = Anthropic.APIError.generate(
         400,
         { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } },
@@ -146,7 +142,6 @@ async function main() {
       await reportModelFailure(undefined, "/api/x");
       check("report: never throws on garbage", true);
 
-      _resetUpstreamAlertDedupe();
       let rethrown: unknown;
       try { await withModelAlert("/api/myth/patterns", Promise.reject(credit)); } catch (e) { rethrown = e; }
       check("withModelAlert: rethrows the SAME error (caller fallbacks unchanged)", rethrown === credit);

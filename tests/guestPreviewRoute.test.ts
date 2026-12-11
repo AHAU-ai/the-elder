@@ -1,15 +1,12 @@
+import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { neonConfig } from '@neondatabase/serverless';
 import { NextRequest } from 'next/server';
 
-// Optional isolated engine for this test only. Never point to a database URL.
-// Set ELDER_TEST_PGLITE_MODULE to the local file path/URL of @electric-sql/pglite.
+// Isolated in-process PostgreSQL. Never points at a remote database.
 test('a local SQL ledger fences simultaneous anonymous requests and never caches the reading', async () => {
-  const modulePath = process.env.ELDER_TEST_PGLITE_MODULE;
-  assert.ok(modulePath, 'Point ELDER_TEST_PGLITE_MODULE at the local PGlite module');
-  const { PGlite } = await import(modulePath);
   const db = new PGlite();
   const original = { ...process.env };
   const realFetch = globalThis.fetch;

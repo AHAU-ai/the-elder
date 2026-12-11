@@ -39,11 +39,6 @@ export interface UpstreamAlertContext {
   upstream: UpstreamInfo;
 }
 
-/** Test hook: clear the in-memory webhook dedupe state. */
-export function _resetUpstreamAlertDedupe(): void {
-  lastWebhookAt.clear();
-}
-
 export async function alertUpstreamFailure(ctx: UpstreamAlertContext): Promise<void> {
   const { kind, status } = ctx.upstream;
   try {

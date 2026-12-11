@@ -1,13 +1,11 @@
+import { PGlite } from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { neonConfig } from '@neondatabase/serverless';
 
-// No remote endpoint is ever accessed. Set to an installed local PGlite ESM module.
+// Isolated in-process PostgreSQL. No remote endpoint is accessed.
 test('the linked billing account can reserve only one checkout and only one live subscription', async () => {
-  const path = process.env.ELDER_TEST_PGLITE_MODULE;
-  assert.ok(path);
-  const { PGlite } = await import(path);
   const db = new PGlite();
   const old = process.env.DATABASE_URL;
   const endpoint = neonConfig.fetchEndpoint;
@@ -39,7 +37,7 @@ test('the linked billing account can reserve only one checkout and only one live
     const outcomes = await Promise.all([pgBillingStore.applySubscription(linked, { kind:'grant', tier:'kept', expiresAt }),
       pgBillingStore.applySubscription({ ...linked, stripeSubscriptionId:'sub_2', planTier:'council' }, { kind:'grant', tier:'council', expiresAt })]);
     assert.deepEqual(outcomes.sort(), [false, true]);
-    const owner = (await db.query('SELECT tier FROM elder_user WHERE id = 1')).rows[0];
+    const owner = (await db.query('SELECT tier FROM elder_user WHERE id = 1')).rows[0] as { tier: string };
     assert.equal(owner.tier, (await pgBillingStore.getBillingByCustomer('cus_sample'))?.planTier);
     assert.equal(await reserveCheckout(1, 'cus_sample', 'price_year'), null);
   } finally {

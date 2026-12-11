@@ -13,7 +13,7 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "review/elder-functionality-upload": false
+      "review/elder-corrected-no-deploy": false
     }
   }
 }
