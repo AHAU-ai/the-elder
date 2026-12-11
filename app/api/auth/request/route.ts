@@ -2,43 +2,48 @@ import { NextRequest, NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { randomBytes } from 'crypto';
 import { checkRateLimit, getClientIP } from '@/lib/rate-limit';
-import { sendMagicLink } from '@/lib/email';
+import { magicLinkSenderConfigured, sendMagicLink } from '@/lib/email';
 
 export const runtime = 'nodejs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
-// Generic response either way — never reveal whether an email is known,
-// whether the DB is reachable, or whether sending succeeded.
-const GENERIC_RESPONSE = {
-  ok: true,
-  message: 'If that address is yours, a thread back to the fire is on its way.',
-};
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+// Neither path checks if an account exists. Confirm provider acceptance,
+// not inbox delivery. Report service failures without vendor internals.
+function unavailable() {
+  return NextResponse.json({ ok: false, error: 'Sign-in email is temporarily unavailable.' }, {
+    status: 503, headers: NO_STORE,
+  });
+}
 
 export async function POST(req: NextRequest) {
-  let body: { email?: unknown };
+  let body: { email?: unknown; next?: unknown } | null;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON in request body.' }, { status: 400 });
   }
 
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (!email || !EMAIL_RE.test(email) || email.length > 200) {
     return NextResponse.json({ error: 'That does not look like an email address.' }, { status: 400 });
+  }
+
+  // Check infrastructure before consuming quota or creating a login token.
+  if (!process.env.DATABASE_URL || !process.env.ELDER_SESSION_SECRET || !magicLinkSenderConfigured()) {
+    console.error('[auth/request] Sign-in prerequisites are not configured.');
+    return unavailable();
   }
 
   const ip = getClientIP(req.headers);
   const rl = await checkRateLimit(`auth:${ip}`, 5);
   if (!rl.allowed) {
-    // Still generic — a rate-limited attacker learns nothing new.
-    return NextResponse.json(GENERIC_RESPONSE, { status: 200 });
-  }
-
-  if (!process.env.DATABASE_URL) {
-    console.error('[auth/request] DATABASE_URL not configured.');
-    return NextResponse.json(GENERIC_RESPONSE, { status: 200 });
+    return NextResponse.json({ ok: false, error: 'Too many sign-in requests. Try again later.' }, {
+      status: 429, headers: { ...NO_STORE, 'Retry-After': String(Math.max(1, Math.ceil(rl.resetIn / 1000))) },
+    });
   }
 
   try {
@@ -52,11 +57,11 @@ export async function POST(req: NextRequest) {
     `;
 
     const origin = req.nextUrl.origin;
-    const link = `${origin}/api/auth/verify?token=${token}`;
-    await sendMagicLink(email, link);
-  } catch (err) {
-    console.error('[auth/request] Failed to create/send login token:', err);
+    const link = `${origin}/api/auth/verify?token=${token}${body?.next === 'membership' ? '&next=membership' : ''}`;
+    if (!await sendMagicLink(email, link)) return unavailable();
+    return NextResponse.json({ ok: true }, { status: 200, headers: NO_STORE });
+  } catch {
+    console.error('[auth/request] Could not create or send login token.');
+    return unavailable();
   }
-
-  return NextResponse.json(GENERIC_RESPONSE, { status: 200 });
 }

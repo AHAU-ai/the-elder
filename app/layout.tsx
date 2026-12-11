@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import LanguageToggle from "@/app/components/LanguageToggle";
@@ -14,25 +14,34 @@ import CrisisHelpLink from "@/app/components/CrisisHelpLink";
 import AppWayfinding from "@/app/components/AppWayfinding";
 import { ElderPresenceProvider } from "@/app/components/ElderPresence";
 
+const intro = 'The Elder is an AI myth guide for personal reflection. Share what you are living through and receive a story to reflect on, not a prediction or diagnosis.';
+function siteOrigin() {
+  // On Vercel preview deployments, prefer the deployed preview hostname.
+  const vercel = process.env.VERCEL_URL;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  const candidates = process.env.VERCEL_ENV === 'production' ? [configured, vercel && `https://${vercel}`] : [vercel && `https://${vercel}`, configured];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === 'https:' && !url.username && !url.password) return new URL(url.origin);
+    } catch { /* leave invalid configuration out of metadata */ }
+  }
+  return new URL('https://the-elder.vercel.app');
+}
 export const metadata: Metadata = {
-  title: "THE ELDER · Myth Diviner",
-  description: "The Elder reveals the myth living through your life. A consciousness transformation project of the Temporal Bridges Institute and AHAU AI.",
-  authors: [{ name: "Temporal Bridges Institute" }],
-  robots: "index, follow",
+  metadataBase: siteOrigin(),
+  title: 'The Elder | AI Myth Guide',
+  description: intro,
+  authors: [{ name: 'Temporal Bridges Institute' }],
+  robots: 'index, follow',
   openGraph: {
-    title: "THE ELDER · Myth Diviner",
-    description: "You did not choose your myth. Your myth chose you.",
-    type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "THE ELDER — Myth Diviner." }],
+    title: 'The Elder | AI Myth Guide', description: intro, type: 'website',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'The Elder, AI myth guide.' }],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "THE ELDER · Myth Diviner",
-    description: "You did not choose your myth. Your myth chose you.",
-    images: ["/og-image.png"],
-  },
-  themeColor: "#0a0806",
+  twitter: { card: 'summary_large_image', title: 'The Elder | AI Myth Guide', description: intro, images: ['/og-image.png'] },
 };
+export const viewport: Viewport = { themeColor: '#0a0806' };
 
 // Runs before first paint. A returning seeker who chose another language gets
 // <html lang> set immediately, and the page is held invisible (globals.css,

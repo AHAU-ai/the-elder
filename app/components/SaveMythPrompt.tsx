@@ -27,7 +27,7 @@ export default function SaveMythPrompt({ accent = C.gold }: { accent?: string })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed }),
       })
-      if (!res.ok) throw new Error('request failed')
+      if (!res.ok || (await res.json()).ok !== true) throw new Error('request failed')
       setStatus('sent')
     } catch {
       setStatus('error')
@@ -36,7 +36,7 @@ export default function SaveMythPrompt({ accent = C.gold }: { accent?: string })
 
   if (status === 'sent') {
     return (
-      <div style={{ textAlign: 'center', marginTop: 24, fontStyle: 'italic', color: C.ash, fontSize: '0.85rem', lineHeight: 1.7 }}>
+      <div role="status" style={{ textAlign: 'center', marginTop: 24, fontStyle: 'italic', color: C.ash, fontSize: '0.85rem', lineHeight: 1.7 }}>
         {t('save.sent')}
       </div>
     )
@@ -75,7 +75,7 @@ export default function SaveMythPrompt({ accent = C.gold }: { accent?: string })
         </button>
       </div>
       {status === 'error' && (
-        <div style={{ color: '#7a1a1a', fontSize: '0.7rem', fontStyle: 'italic', marginTop: 8 }}>
+        <div role="alert" style={{ color: '#e0a397', fontSize: '0.7rem', fontStyle: 'italic', marginTop: 8 }}>
           {t('save.error')}
         </div>
       )}

@@ -1,5 +1,7 @@
 'use client'
 
+import GuestReading from './GuestReading';
+import type { GuestState } from '../../lib/guestPreview';
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import LineageSelector from '../LineageSelector';
 import { LineageKey, LINEAGES } from '../../lib/lineages';
@@ -279,7 +281,7 @@ function OracleText({ text }: { text: string }) {
 // See that file's header for why it's entrance-only.
 
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
-export default function Threshold({ showReception = false }: { showReception?: boolean }) {
+export default function Threshold({ showReception = false, guestState = null }: { showReception?: boolean; guestState?: GuestState | 'checking' | null }) {
   const { languageName, t, tp, locale } = useLanguage();
   const L = useLocalizedLineages();
   const formatRelative = (iso: string): string => {
@@ -791,6 +793,12 @@ export default function Threshold({ showReception = false }: { showReception?: b
     setFigureContinue(false);
     enterMyth(m);
   };
+
+  if (phase === 'council' && guestState === 'checking') return <CouncilTabsFallback />;
+  if (phase === 'council' && guestState === 'available') {
+    return <GuestReading initial="available" lineage={lineage} languageName={languageName}
+      onReturn={() => setPhase('lineage-select')} />;
+  }
 
   if (phase === 'threshold') {
     return (

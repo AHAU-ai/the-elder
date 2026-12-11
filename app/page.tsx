@@ -2,6 +2,8 @@
 
 import { useState, useEffect, lazy, Suspense, useRef } from 'react';
 import BreathGate from './components/BreathGate';
+import GuestReading from './components/GuestReading';
+import type { GuestState } from '../lib/guestPreview';
 import PortalGate from './components/PortalGate';
 import { PhaseFade } from './components/PhaseFade';
 import { useLanguage } from '../lib/i18n/LanguageContext';
@@ -67,6 +69,16 @@ const BYPASS_HINT = 'elder_portal_bypass_hint';
 export default function Home() {
   const { t } = useLanguage();
   const [gateComplete, setGateComplete] = useState(false);
+  const [guestState, setGuestState] = useState<GuestState | 'checking' | null>('checking');
+  useEffect(() => {
+    let here = true;
+    fetch('/api/guest-reading', { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      .then(r => r.json()).then(d => {
+        if (here) setGuestState(['available', 'used', 'in_progress', 'unavailable'].includes(d.guestState) ? d.guestState : null);
+      }).catch(() => { if (here) setGuestState(null); });
+    return () => { here = false; };
+  }, []);
+
 
   // ── Session observability (anonymous, no PII) ──
   const _sid = useRef(typeof crypto !== 'undefined' ? crypto.randomUUID() : Math.random().toString(36).slice(2))
@@ -184,8 +196,17 @@ export default function Home() {
     setGateComplete(true);
   };
 
+  if (guestState === 'used' || guestState === 'unavailable' || guestState === 'in_progress') return <GuestReading initial={guestState} />;
+
   return (
     <>
+      <noscript>
+        <main style={{ position: 'relative', zIndex: 1001, margin: '120px auto', maxWidth: '40rem', padding: '24px', color: '#f1e2c9', background: '#1d150f', font: '1.1rem/1.65 Georgia, serif' }}>
+          <h1>The Elder: AI myth guide</h1>
+          <p>The Elder offers myth readings for personal reflection, not predictions or diagnoses. Its AI voices draw on written sources; some are offered without a named tradition-bearer&rsquo;s sanction.</p>
+          <p>JavaScript is needed to request a reading. <a href="/about">About The Elder</a></p>
+        </main>
+      </noscript>
       {/* The portal. Cold open only. onCross mounts the breath underneath at
           the instant the door gives way; the portal's flare then clears over
           it and onDone unmounts it. onSkip hands straight to Threshold, the
@@ -223,7 +244,7 @@ export default function Home() {
             {/* showReception: only on a cold open. A returning supplicant
                 whose breath gate was skipped this tab (skipGate) goes
                 straight to the first question. */}
-            <Threshold showReception={!skipGate} />
+            <Threshold showReception={!skipGate} guestState={guestState} />
           </Suspense>
         </PhaseFade>
       )}

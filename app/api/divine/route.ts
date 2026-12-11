@@ -1,8 +1,8 @@
+import { guestPassId, guestPassStatus, guestPreviewEnabled, guestReply, reserveGuestPass, finishGuestPass, releaseGuestPass } from '@/lib/guestPreview';
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { PRIMARY_MODEL, WELFARE_MODEL, FIGURE_SELECTOR_MODEL } from '@/lib/model.config';
-import { lexicalFloorTier } from '@/lib/welfareForbidden';
-import { assessWelfare } from '@/lib/welfareGate';
+import { assessWelfare, sittingLexicalFloor } from '@/lib/welfareGate';
 import type { ModelJudge } from '@/lib/welfareGate';
 import { buildSystemPrompt } from '@/lib/system-prompt-builder';
 import { MORE_TOKEN, clampSegmentIndex, assembleSegmentedReading, segmentedDeliveryApplies, SEGMENT_MAX, divineRateBucket } from '@/lib/segmentedDelivery';
@@ -155,6 +155,17 @@ const CRISIS_DIRECTIVE = `This is The Elder, stepping back.\n\nSomething you've 
 // the closing question. Replaces it with the Ceremonial Charge alone.
 const DISTRESS_DIRECTIVE = `DISTRESS AWARENESS — This seeker may be carrying something heavy right now. Hold the mythic register but do not end with a question that cuts. Close instead with the Ceremonial Charge alone — a line they can carry, not a wound that opens further. If their pain surfaces directly, acknowledge it plainly before you name anything mythological. Do not ask a closing question this turn.`;
 
+// This scope override is literary only; crisis, ceiling, lineage and safety
+// instructions still apply. Never ask the model to sell the membership.
+const guestOpeningInstruction = `
+GUEST OPENING ONLY. Override any form instructions requiring a full reading, a clarification, the Ceremonial Charge or a reply. Give one concrete image from the lineage, connect it briefly and specifically to the seeker's words, and stop at a coherent pause while the image still has tension. One or two short paragraphs, at most 110 words. No final interpretation, questions, next steps, subscription talk, or promises. Do not use READY or continuation tokens. End the opening with ◇ END OPENING ◇ on a new line. For a safety or lineage boundary, follow that boundary instead and omit the opening marker.`;
+function validGuestOpening(text: string) {
+  const opening = text.replace(/\s*◇ END OPENING ◇\s*$/u, '').trim();
+  return opening !== text && opening.length >= 25 && [...opening].length <= 720 &&
+    opening.split(/\s+/u).length <= 110 && !/[?？⧁]/u.test(opening) && !opening.includes('END OPENING') &&
+    /[.!。！…»”’」』]$/u.test(opening);
+}
+
 function isValidMessages(m: unknown): m is Message[] {
   if (!Array.isArray(m)) return false;
   if (m.length === 0 || m.length > 30) return false;
@@ -209,7 +220,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON in request body.' }, { status: 400 });
   }
 
-  if (!isValidMessages(body.messages)) {
+  if (!body || !isValidMessages(body.messages)) {
     return NextResponse.json(
       { error: 'Invalid message format. The seeker must speak truthfully.' },
       { status: 400 }
@@ -218,6 +229,7 @@ export async function POST(req: NextRequest) {
 
   const latestUser = [...body.messages].reverse().find(m => m.role === 'user');
   const latestSeekerText = latestUser?.content ?? '';
+  const allSeekerTexts = body.messages.filter(m => m.role === 'user').map(m => m.content);
   const languageName = languageNameFromInput(body.languageName);
   const crisisReply = async () => {
     const localized = await serverText(languageName).catch(() => null);
@@ -233,7 +245,29 @@ export async function POST(req: NextRequest) {
 
   // An existing deterministic acute-risk match requires no service, session,
   // entitlement, quota, enabled voice, corpus, provenance or model call.
-  if (lexicalFloorTier(latestSeekerText) === 'crisis') return crisisReply();
+  if (sittingLexicalFloor(allSeekerTexts) === 'crisis') return crisisReply();
+
+  const authenticatedId = getSessionUserId(req);
+  const guest = guestPreviewEnabled() && !authenticatedId;
+  let guestReservation: { key: string, lease: string } | null = null;
+  let guestCompleted = false;
+  try {
+    if (guest) {
+      if (sittingLexicalFloor(allSeekerTexts) === 'distress') return guestReply('support');
+      const key = guestPassId(req);
+      if (!key || !latestSeekerText.trim() || latestSeekerText.length > 2000) return guestReply('unavailable', 409);
+      if (!process.env.ANTHROPIC_API_KEY) return guestReply('unavailable', 503);
+      const lease = await reserveGuestPass(key);
+      if (!lease) {
+        const occupied = await guestPassStatus(key);
+        return guestReply(occupied === 'available' ? 'in_progress' : occupied, 409);
+      }
+      guestReservation = { key, lease };
+      // All anonymous product lanes share this one opening. Do not carry
+      // assistant text, continuation state, or profile detail into it.
+      body = { messages: [{ role: 'user', content: latestSeekerText }], lineageKey: body.lineageKey,
+        languageName: body.languageName, mode: 'guest-preview', sessionMode: body.sessionMode };
+    }
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json(
@@ -244,7 +278,7 @@ export async function POST(req: NextRequest) {
 
   // Normal reading requests still honor the tester quota exception; acute
   // deterministic matches above do not hit account state or consume quota.
-  const sessionUserId = process.env.DATABASE_URL ? getSessionUserId(req) : null;
+  const sessionUserId = process.env.DATABASE_URL ? authenticatedId : null;
   // Fetched once and reused for effectiveTier below -- getEffectiveTier()
   // internally re-fetches this exact row (same `elder_user` SELECT by id),
   // which used to mean two identical round-trips to Neon per request.
@@ -336,13 +370,14 @@ export async function POST(req: NextRequest) {
   // (lib/recordAnomaly.ts), with `source` fixed here by the server.
   // /api/log refuses anomaly records from the public.
   const logAnomaly = (entry: AnomalyEntry): void => {
-    if (!telemetryAllowed(flags, resolvedSessionMode)) return;
+    if (guest || !telemetryAllowed(flags, resolvedSessionMode)) return;
     scheduleAnomaly(entry, 'divine_route'); // never throws; never blocks the reading
   };
 
   const ST = await serverText(languageName);
 
-  if (!isVoiceEnabled(flags, voiceKey)) {
+  if (!isVoiceEnabled(flags, voiceKey) || (guest && !voiceKeyToTraditionSlug(voiceKey))) {
+    if (guest) return guestReply('unavailable', 503);
     const silenceText = ST.say('server.voice_off');
     return NextResponse.json(
       { text: silenceText, readyToRead: false, remaining: rl.remaining, ceilingCategory: null, archetypeName: null, crisisHelpPath: '/crisis-help.html' },
@@ -363,8 +398,9 @@ export async function POST(req: NextRequest) {
   };
   // Check welfare before starting any independent reading work: rejection or
   // slowness in a corpus/consent call must not suppress a crisis reply.
-  const welfare = await assessWelfare(latestSeekerText, welfareJudge);
+  const welfare = await assessWelfare(latestSeekerText, welfareJudge, allSeekerTexts.slice(0, -1));
   if (welfare.surfaceResources && welfare.tier === 'crisis') return crisisReply();
+  if (guest && welfare.tier !== 'ordinary') return guestReply(welfare.signals.includes('model_unavailable_failsafe') ? 'unavailable' : 'support');
 
   const firstUserMsg = (body.messages as Message[]).find(m => m.role === 'user');
   if (firstUserMsg) {
@@ -443,7 +479,7 @@ export async function POST(req: NextRequest) {
     // is still called (not removed) so the ledger's own history keeps
     // recording what it observed -- only the enforcement branch that used to
     // return early and refuse generation has been removed.
-    checkConsent(voiceKey),
+    guest ? Promise.resolve(null) : checkConsent(voiceKey),
 
     // Real retrieval against lineage-approved corpus content (currently only
     // mekubal has any). Fails soft to [] -- see corpusRetrieval.ts -- so an
@@ -454,6 +490,7 @@ export async function POST(req: NextRequest) {
     // used everywhere else -- a clean "nothing relevant found" is never
     // reported, so this can't flood anomaly_record on ordinary readings.
     (async () => {
+      if (guest) return [];
       const sel = await mythSelectorPromise;
       const figureCard = sel?.figure ?? mythClientCard;
       const useFigure = !!figureCard && mythStageAllows && mythFirstReq.requested;
@@ -480,7 +517,7 @@ export async function POST(req: NextRequest) {
     })(),
   ]);
 
-  if (consentCheck.allowed === false && consentCheck.reason === 'error') {
+  if (consentCheck?.allowed === false && consentCheck.reason === 'error') {
     logAnomaly({
       kind: 'silence',
       voice: voiceKey,
@@ -882,9 +919,9 @@ export async function POST(req: NextRequest) {
         '\n\n'
       : '';
 
-  const finalSystemPrompt = !welfare.allowPsychopompLayer
+  const finalSystemPrompt = (guest ? systemPromptWithNarrative + guestOpeningInstruction : !welfare.allowPsychopompLayer
     ? corpusGroundingBlock + systemPromptWithNarrative + '\n\n' + DISTRESS_DIRECTIVE
-    : corpusGroundingBlock + systemPromptWithNarrative;
+    : corpusGroundingBlock + systemPromptWithNarrative);
 
   const triple = currentTriple();
   try {
@@ -972,7 +1009,7 @@ export async function POST(req: NextRequest) {
     async () => {
       const response = await client.messages.create({
         model: PRIMARY_MODEL,
-        max_tokens: MAX_TOKENS,
+        max_tokens: guest ? 350 : MAX_TOKENS,
         system: finalSystemPrompt,
         messages: body.messages as Message[],
       });
@@ -991,6 +1028,8 @@ export async function POST(req: NextRequest) {
   // checked stop_reason, so the only thing that caught it was the guardian
   // reading the fragment as MALFORMED. Observability only: no behavior change.
   // See the 2026-10-07 guardian sample: one K'iche' reading cut off at 989 words.
+  if (guest && guarded.ok && generationStopReason !== 'end_turn') return guestReply('unavailable', 503);
+
   if (guarded.ok && generationStopReason === 'max_tokens') {
     logAnomaly({
       kind: 'near_miss',
@@ -1001,6 +1040,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!guarded.ok) {
+    if (guest) return guestReply('unavailable', 503);
     // Infrastructure failure (timeout/error), not a guardian rejection --
     // retrying the same failure class is unlikely to help and would only
     // add latency, so this returns immediately, not retried.
@@ -1167,7 +1207,7 @@ export async function POST(req: NextRequest) {
           // into one `raw` field, judge identity folded into the note above
           // instead of a dedicated column.
           const descriptor = getTradition(vk);
-          recordGuardianRejection(
+          if (!guest) recordGuardianRejection(
             {
               passed: false,
               failureMode: v.failureMode,
@@ -1252,6 +1292,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (guardianRejectedFinal) {
+    if (guest) return guestReply('unavailable', 503);
     // Fires once, at the actual final decline -- not per-attempt inside
     // the retry loop above, so a retried-then-passed reading is correctly
     // counted as a pass, not a rejection.
@@ -1280,6 +1321,16 @@ export async function POST(req: NextRequest) {
   }
 
   stopReadingLatencyTimer({ voiceKey, passed: true, sessionId: requestSessionId });
+
+  if (guest && guestReservation) {
+    // The marker identifies a deliberately ended opening, not a truncated
+    // response. Reject a refusal, follow-up, control signal or oversize output.
+    if (ceilingCategory || readyToRead || moreToCome || !validGuestOpening(cleanText)) return guestReply('support');
+    const text = cleanText.replace(/\s*◇ END OPENING ◇\s*$/u, '').trim();
+    if (!await finishGuestPass(guestReservation.key, guestReservation.lease)) return guestReply('unavailable', 503);
+    guestCompleted = true;
+    return guestReply('preview', 200, text);
+  }
 
   const provenance: ReadingProvenance = {
     ...triple,
@@ -1494,6 +1545,14 @@ export async function POST(req: NextRequest) {
     },
     { status: 200 }
   );
+  } catch (err) {
+    if (!guest) throw err;
+    return guestReply('unavailable', 503);
+  } finally {
+    if (guestReservation && !guestCompleted) {
+      await releaseGuestPass(guestReservation.key, guestReservation.lease).catch(() => {});
+    }
+  }
 }
 
 export async function GET() {

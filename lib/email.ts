@@ -3,13 +3,15 @@
  *
  * Sends the magic-link email via Resend's REST API directly (no SDK
  * dependency, matching the repo's lean dependency list — see
- * package.json). Fails closed and silently: an email that doesn't send
- * must never surface as a crash on the request route; the caller always
- * responds the same generic "check your email" message either way, so a
- * delivery failure is only visible in server logs.
+ * package.json). Returns whether the provider accepted the message; acceptance
+ * does not establish inbox delivery. Errors omit addresses and login tokens.
  */
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+
+export function magicLinkSenderConfigured(): boolean {
+  return !!(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
+}
 
 export async function sendMagicLink(email: string, link: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -22,6 +24,7 @@ export async function sendMagicLink(email: string, link: string): Promise<boolea
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: 'POST',
+      signal: AbortSignal.timeout(8_000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -46,12 +49,12 @@ export async function sendMagicLink(email: string, link: string): Promise<boolea
       }),
     });
     if (!res.ok) {
-      console.error('[email] Resend API error:', res.status, await res.text().catch(() => ''));
+      console.error('[email] Resend rejected sign-in email, status:', res.status);
       return false;
     }
     return true;
-  } catch (err) {
-    console.error('[email] Failed to send magic link:', err);
+  } catch {
+    console.error('[email] Sign-in email request failed.');
     return false;
   }
 }

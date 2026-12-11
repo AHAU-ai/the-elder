@@ -1,3 +1,5 @@
+import { getSessionUserId } from '@/lib/auth';
+import { guestPreviewEnabled } from '@/lib/guestPreview';
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkRateLimit, getClientIP } from '@/lib/rate-limit';
@@ -165,6 +167,9 @@ const TIME_MEANINGS: Record<string, Record<string, string>> = {
 };
 
 export async function POST(req: NextRequest) {
+  // Anonymous openings use the static invocation; the one model reading
+  // is issued by /api/divine under the guest pass.
+  if (guestPreviewEnabled() && !getSessionUserId(req)) return NextResponse.json({ staticOpening: true }, { status: 403 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json(
       { error: 'Server is missing ANTHROPIC_API_KEY environment variable.' },

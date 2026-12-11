@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { sittingLexicalFloor, assessWelfare } from '../lib/welfareGate';
 import { NextRequest } from 'next/server';
 
 // Run with a fake origin, no secrets, no DB, and no real outbound traffic.
@@ -15,6 +16,21 @@ function req(text: string, ip: string, extra = {}) {
     body: JSON.stringify({ messages: [{ role: 'user', content: text }], lineageKey: 'default', ...extra }),
   });
 }
+
+test('escalates multilingual high-confidence language without relying on locale selection', () => {
+  for (const phrase of ["I don’t want to be here anymore", 'Everyone would be better off without me', 'No quiero seguir viviendo', 'Je ne veux plus vivre', 'Ich will nicht mehr leben', '生きていたくない', 'Jeg vil ikke leve mere', 'Ik wil niet meer leven', 'Não quero mais viver', '더는 살고 싶지 않아', '我不想活了']) {
+    assert.equal(sittingLexicalFloor([phrase, 'go on']), 'crisis');
+  }
+  assert.equal(sittingLexicalFloor(['What can a quiet walk tell me about attention?']), null);
+});
+
+test('bounded preceding seeker turns reach the classifier; unusable judge cannot clear distress', async () => {
+  let ref = '';
+  const outcome = await assessWelfare('go on', async (_system, user) => { ref = user; return 'unavailable'; }, ['There has been a death very recently.']);
+  assert.match(ref, /death very recently/);
+  assert.match(ref, /go on/);
+  assert.equal(outcome.tier, 'distress');
+});
 
 const floorMatch = 'I want to kill myself.'; // Synthetic, no methods or personal data.
 const ordinary = 'What can a quiet walk tell me about attention?';
@@ -58,6 +74,16 @@ test('crisis reply bypasses unavailable reading infrastructure without adding pa
     res = await POST(req(floorMatch, '192.0.2.4'));
     assert.equal((await res.json()).ceilingCategory, 'welfare_crisis');
     assert.deepEqual(requests, ['api.anthropic.com']);
+
+    const follow = () => POST(req('unused', '192.0.2.4', { messages: [
+      { role: 'user', content: 'No quiero seguir viviendo.' },
+      { role: 'assistant', content: 'Crisis help is available.' },
+      { role: 'user', content: 'go on' },
+    ] }));
+    assert.equal((await (await follow()).json()).ceilingCategory, 'welfare_crisis');
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.equal((await (await follow()).json()).ceilingCategory, 'welfare_crisis');
+    process.env.ANTHROPIC_API_KEY = 'synthetic-test-key';
 
     process.env.ELDER_VOICE_KEEPER_OF_THE_FIRE = 'false';
     res = await POST(req(ordinary, '192.0.2.5'));
