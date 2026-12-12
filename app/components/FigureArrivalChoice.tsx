@@ -7,10 +7,13 @@
 // each visit and is never persisted: stepping out leaves the figure and every
 // kept pairing untouched.
 //
-// Three equal choices, no default pressed for them:
-//   - Continue as {figure}
-//   - Step out of the figure for this sitting
-//   - Choose a different figure (back to the myths)
+// One primary path, two quiet alternatives (S3): when the seeker's last kept
+// letter in this lineage is known, the arrival names where the chain paused
+// ("Last time we left {figure} at {threshold}") and a single primary Continue
+// carries it on; stepping out or choosing another figure stays possible as a
+// small secondary answer, never removed. When no kept letter names a
+// threshold for this lineage, the original "named yourself" line stands in --
+// nothing is invented.
 //
 // The copy is the vessel speaking plainly, not any lineage's authored voice
 // (this codebase never invents un-authored lineage copy; see StageUpOffer's
@@ -22,6 +25,10 @@ import { useLanguage } from '../../lib/i18n/LanguageContext';
 interface Props {
   figureLabel: string;
   accent?: string;
+  /** The threshold image from the seeker's most recent kept letter in this
+   *  lineage, when one exists (letters are served newest-first). Drives the
+   *  "Last time we left ..." line; null falls back to the named-yourself line. */
+  leftAt?: string | null;
   onContinue: () => void;
   onStepOut: () => void;
   onChoose: () => void;
@@ -29,7 +36,7 @@ interface Props {
 
 const FONT = "'Gentium Plus', Georgia, 'Times New Roman', serif";
 
-export default function FigureArrivalChoice({ figureLabel, accent = '#d4a843', onContinue, onStepOut, onChoose }: Props) {
+export default function FigureArrivalChoice({ figureLabel, accent = '#d4a843', leftAt = null, onContinue, onStepOut, onChoose }: Props) {
   const { t } = useLanguage();
   return (
     <div
@@ -58,23 +65,46 @@ export default function FigureArrivalChoice({ figureLabel, accent = '#d4a843', o
         {t('arrival.who_sits')}
       </div>
 
-      <div style={{ fontStyle: 'italic', color: '#c4b89a', fontSize: '0.95rem', lineHeight: 1.8, marginBottom: 6, opacity: 0.85 }}>
-        {t('arrival.named_yourself')}
-      </div>
-      <div style={{ fontStyle: 'italic', color: '#e8c97a', fontSize: '1.25rem', lineHeight: 1.6, marginBottom: 30, textShadow: `0 0 22px ${accent}55` }}>
-        &ldquo;{figureLabel}&rdquo;
-      </div>
+      {leftAt ? (
+        <div style={{ fontStyle: 'italic', color: '#c4b89a', fontSize: '0.95rem', lineHeight: 1.8, marginBottom: 30, opacity: 0.85 }}>
+          {t('arrival.last_time', { figure: figureLabel, threshold: leftAt })}
+        </div>
+      ) : (
+        <>
+          <div style={{ fontStyle: 'italic', color: '#c4b89a', fontSize: '0.95rem', lineHeight: 1.8, marginBottom: 6, opacity: 0.85 }}>
+            {t('arrival.named_yourself')}
+          </div>
+          <div style={{ fontStyle: 'italic', color: '#e8c97a', fontSize: '1.25rem', lineHeight: 1.6, marginBottom: 30, textShadow: `0 0 22px ${accent}55` }}>
+            &ldquo;{figureLabel}&rdquo;
+          </div>
+        </>
+      )}
 
       <div style={{ display: 'grid', gap: 12, marginBottom: 22 }}>
-        <ChoiceButton accent={accent} onClick={onContinue}>
+        <button
+          type="button"
+          onClick={onContinue}
+          style={{
+            background: accent,
+            border: `1px solid ${accent}`,
+            color: '#17110a',
+            fontFamily: FONT,
+            fontStyle: 'italic',
+            fontSize: '1.0rem',
+            lineHeight: 1.5,
+            padding: '14px 20px',
+            minHeight: 48,
+            cursor: 'pointer',
+            borderRadius: 2,
+            textAlign: 'center',
+          }}
+        >
           {t('arrival.continue_as', { figure: figureLabel })}
-        </ChoiceButton>
-        <ChoiceButton accent={accent} onClick={onStepOut}>
-          {t('arrival.step_out')}
-        </ChoiceButton>
-        <ChoiceButton accent={accent} onClick={onChoose}>
-          {t('arrival.choose_other')}
-        </ChoiceButton>
+        </button>
+        <div style={{ display: 'flex', gap: 22, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <QuietButton onClick={onStepOut}>{t('arrival.step_out')}</QuietButton>
+          <QuietButton onClick={onChoose}>{t('arrival.choose_other')}</QuietButton>
+        </div>
       </div>
 
       <div style={{ fontSize: '0.74rem', color: '#a8916f', fontStyle: 'italic', lineHeight: 1.75, opacity: 0.85 }}>
@@ -84,28 +114,26 @@ export default function FigureArrivalChoice({ figureLabel, accent = '#d4a843', o
   );
 }
 
-function ChoiceButton({ accent, onClick, children }: { accent: string; onClick: () => void; children: React.ReactNode }) {
+function QuietButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={{
-        background: 'rgba(212,168,67,0.04)',
-        border: `1px solid ${accent}55`,
-        color: '#e8c97a',
+        background: 'transparent',
+        border: 'none',
+        color: '#a8916f',
         fontFamily: FONT,
         fontStyle: 'italic',
-        fontSize: '1.0rem',
-        lineHeight: 1.5,
-        padding: '14px 20px',
-        minHeight: 48,
+        fontSize: '0.78rem',
+        letterSpacing: '0.08em',
+        padding: '8px 6px',
+        minHeight: 40,
         cursor: 'pointer',
-        borderRadius: 2,
-        textAlign: 'center',
-        transition: 'background 0.25s, border-color 0.25s',
+        textDecoration: 'underline',
+        textUnderlineOffset: 3,
+        opacity: 0.8,
       }}
-      onMouseEnter={e => { e.currentTarget.style.background = `${accent}18`; e.currentTarget.style.borderColor = accent; }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(212,168,67,0.04)'; e.currentTarget.style.borderColor = `${accent}55`; }}
     >
       {children}
     </button>

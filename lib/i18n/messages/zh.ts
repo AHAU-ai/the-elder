@@ -326,6 +326,7 @@ export const zh: Messages = {
   'portrait.rest': "在这里你不欠任何东西。你保留的会一直保留，无论你是否继续。",
 
   'arrival.who_sits': "今夜是谁坐在火边",
+  'arrival.last_time': "上次，我们把{figure}留在了{threshold}",
   'arrival.named_yourself': "在这个神话中，你为自己命名为",
   'arrival.continue_as': "以{figure}的身份继续",
   'arrival.step_out': "本次离开这个形象",

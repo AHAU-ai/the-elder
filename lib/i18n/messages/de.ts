@@ -325,6 +325,7 @@ export const de: Messages = {
   'portrait.rest': "Hier ist nichts geschuldet. Was du bewahrt hast, bleibt bewahrt, ob du weitergehst oder nicht.",
 
   'arrival.who_sits': "WER HEUTE ABEND AM FEUER SITZT",
+  'arrival.last_time': "Letztes Mal ließen wir {figure} bei {threshold} zurück",
   'arrival.named_yourself': "In diesem Mythos hast du dich selbst benannt",
   'arrival.continue_as': "Als {figure} fortfahren",
   'arrival.step_out': "Für diese Sitzung aus der Gestalt heraustreten",

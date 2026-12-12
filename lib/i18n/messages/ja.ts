@@ -326,6 +326,7 @@ export const ja: Messages = {
   'portrait.rest': "ここでは何も負う必要はありません。保存したものは、続けても続けなくても、保たれます。",
 
   'arrival.who_sits': "今夜、火のそばに座るのは誰か",
+  'arrival.last_time': "前回、{figure}は{threshold}にいました",
   'arrival.named_yourself': "この神話であなたは自分をこう名づけました",
   'arrival.continue_as': "{figure}として続ける",
   'arrival.step_out': "今回は人物像の外に出る",

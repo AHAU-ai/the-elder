@@ -424,6 +424,10 @@ export default function Threshold({ showReception = false, guestState = null }: 
   const [carryDismissed, setCarryDismissed] = useState(false);
   const [carryReleaseFailed, setCarryReleaseFailed] = useState(false);
   const [recallLetter, setRecallLetter] = useState<ThresholdLetterEntry | null>(null);
+  // The full kept-letters list (newest first). S3 uses it to name where the
+  // figure's chain paused: the most recent letter in the figure's lineage
+  // carries the threshold image the last sitting closed on.
+  const [letters, setLetters] = useState<ThresholdLetterEntry[]>([]);
   const [letterDismissed, setLetterDismissed] = useState(false);
   const [daySignToday, setDaySignToday] = useState<string | null>(null);
   // True once we know whether this seeker is anonymous or, if signed in, once
@@ -493,6 +497,7 @@ export default function Threshold({ showReception = false, guestState = null }: 
         fetch('/api/threshold-letters').then(r => r.json()).then(d => {
           const letters: ThresholdLetterEntry[] = d?.letters ?? [];
           if (letters.length > 0) setRecallLetter(letters[0]);
+          setLetters(letters);
         }).catch(() => {});
         fetch('/api/user/tree-state').then(r => r.json()).then(d => {
           if (d?.enabled && d?.treeState) {
@@ -945,6 +950,11 @@ export default function Threshold({ showReception = false, guestState = null }: 
     // each visit and never persisted. "Choose a different figure" goes back to
     // the myths, leaving everything untouched.
     const accent = LINEAGES[pendingMyth.lineageKey as LineageKey]?.palette.primary ?? '#d4a843';
+    // S3: where this figure's chain paused -- the threshold image from the
+    // most recent kept letter in THIS lineage. null when no letter names one,
+    // and the arrival then falls back to its named-yourself line instead of
+    // inventing a threshold.
+    const leftAt = letters.find(l => l.lineageKey === pendingMyth.lineageKey)?.thresholdImage ?? null;
     return (
       <>
         <FireAtmosphere soundEnabled={soundEnabled} intensity={fireIntensity} pulse={firePulse} />
@@ -962,6 +972,7 @@ export default function Threshold({ showReception = false, guestState = null }: 
             <FigureArrivalChoice
               figureLabel={figureArrival.figureLabel}
               accent={accent}
+              leftAt={leftAt}
               onContinue={() => { setFigureContinue(true); enterMyth(pendingMyth); }}
               onStepOut={() => { setFigureContinue(false); enterMyth(pendingMyth); }}
               onChoose={() => { setFigureContinue(false); setPendingMyth(null); setPhase('myth-choice'); }}

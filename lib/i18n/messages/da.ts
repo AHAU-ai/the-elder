@@ -325,6 +325,7 @@ export const da: Messages = {
   'portrait.rest': "Intet skyldes her. Det, du har gemt, forbliver gemt, uanset om du fortsætter eller ej.",
 
   'arrival.who_sits': "HVEM SIDDER VED ILDEN I AFTEN",
+  'arrival.last_time': "Sidste gang efterlod vi {figure} ved {threshold}",
   'arrival.named_yourself': "I denne myte nævnte du dig selv",
   'arrival.continue_as': "Fortsæt som {figure}",
   'arrival.step_out': "Træd ud af skikkelsen for denne session",

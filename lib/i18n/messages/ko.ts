@@ -328,6 +328,7 @@ export const ko: Messages = {
   'portrait.rest': "여기서는 아무것도 빚지지 않습니다. 보관한 것은 계속하든 그러지 않든 그대로 보관됩니다.",
 
   'arrival.who_sits': "오늘 밤 불가에 앉는 이는 누구인가",
+  'arrival.last_time': "지난번에는 {figure}이(가) {threshold}에 머물렀습니다",
   'arrival.named_yourself': "이 신화에서 당신은 자신을 이렇게 불렀습니다",
   'arrival.continue_as': "{figure}(으)로 계속하기",
   'arrival.step_out': "이번 자리에서는 인물에서 벗어나기",

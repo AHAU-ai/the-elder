@@ -325,6 +325,7 @@ export const fr: Messages = {
   'portrait.rest': "Rien n’est dû ici. Ce que vous avez gardé reste gardé, que vous continuiez ou non.",
 
   'arrival.who_sits': "QUI SIÈGE AU FEU CE SOIR",
+  'arrival.last_time': "La dernière fois, nous avons laissé {figure} à {threshold}",
   'arrival.named_yourself': "Dans ce mythe, vous vous êtes nommé",
   'arrival.continue_as': "Continuer en tant que {figure}",
   'arrival.step_out': "Sortir de la figure pour cette séance",

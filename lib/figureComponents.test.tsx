@@ -30,13 +30,24 @@ async function main() {
     const html = renderToStaticMarkup(h(FigureArrivalChoice, { figureLabel: 'The Hero Twin', accent: '#c8601a', onContinue: noop, onStepOut: noop, onChoose: noop }));
     const b = buttons(html);
     assert.deepEqual(b.map(x => x.label), ['Continue as The Hero Twin', 'Step out of the figure for this sitting', 'Choose a different figure'], 'three choices, in order');
-    assert.equal(new Set(b.map(x => styleOf(x.attrs))).size, 1, 'the three choices carry identical styling: equal weight, no default pressed');
+    // S3: one primary Continue; stepping out or choosing another figure
+    // stays possible as a quiet secondary pair, never removed.
+    assert.notEqual(styleOf(b[0].attrs), styleOf(b[1].attrs), 'Continue is the single primary');
+    assert.equal(styleOf(b[1].attrs), styleOf(b[2].attrs), 'the two secondary answers carry identical quiet styling');
     assert.ok(b.every(x => /type="button"/.test(x.attrs)), 'real buttons that never submit a form');
     assert.ok(html.includes('role="group"') && html.includes('aria-labelledby="figure-arrival-heading"') && html.includes('id="figure-arrival-heading"'), 'a labelled group');
     assert.ok(html.includes('&ldquo;') === false && html.includes('“The Hero Twin”'), 'the figure is shown in its own words');
+    assert.ok(html.includes('In this myth you named yourself'), 'with no kept-letter threshold, the named-yourself line stands in');
+    assert.ok(!html.includes('Last time we left'), 'no threshold is invented when no kept letter names one');
     assert.ok(html.includes('Stepping out leaves the figure, and anything you have kept, untouched.'), 'says what stepping out does');
     assert.ok(html.includes('You choose again each time you return.'), 'says the choice is not persisted');
     assert.ok(!/autofocus/i.test(html), 'does not steal focus');
+  }
+  {
+    const html = renderToStaticMarkup(h(FigureArrivalChoice, { figureLabel: 'The Hero Twin', leftAt: 'a doorway of ash', onContinue: noop, onStepOut: noop, onChoose: noop }));
+    assert.ok(html.includes('Last time we left The Hero Twin at a doorway of ash'), 'S3: names where the chain paused');
+    assert.ok(!html.includes('In this myth you named yourself'), 'the last-time line replaces the named-yourself line');
+    assert.ok(html.includes('Continue as The Hero Twin'), 'one Continue names the figure');
   }
   {
     const hostile = '<script>alert(1)</script> & "quoted"';

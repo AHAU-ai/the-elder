@@ -325,6 +325,7 @@ export const nl: Messages = {
   'portrait.rest': "Hier is niets verschuldigd. Wat je hebt bewaard, blijft bewaard, of je nu doorgaat of niet.",
 
   'arrival.who_sits': "WIE ZIT VANAVOND AAN HET VUUR",
+  'arrival.last_time': "Vorige keer lieten we {figure} achter bij {threshold}",
   'arrival.named_yourself': "In deze mythe noemde je jezelf",
   'arrival.continue_as': "Doorgaan als {figure}",
   'arrival.step_out': "Voor deze zitting uit de figuur stappen",

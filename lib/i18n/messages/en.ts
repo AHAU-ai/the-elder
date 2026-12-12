@@ -358,6 +358,7 @@ export const en = {
 
   // ── Figure continuity (signed-off English; translations are drafts) ────
   'arrival.who_sits': 'WHO SITS AT THE FIRE TONIGHT',
+  'arrival.last_time': 'Last time we left {figure} at {threshold}',
   'arrival.named_yourself': 'In this myth you named yourself',
   'arrival.continue_as': 'Continue as {figure}',
   'arrival.step_out': 'Step out of the figure for this sitting',
