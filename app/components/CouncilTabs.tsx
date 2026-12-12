@@ -16,6 +16,7 @@ import ReadingSegment from './ReadingSegment';
 import { startHeartbeatDrum, stopHeartbeatDrum, INQUIRY_BPM } from '../../lib/heartbeatDrum';
 import { startHapticBreathPulse, stopHapticBreathPulse } from '../../lib/hapticBreathPulse';
 import ReadingSignal from './ReadingSignal';
+import SourceThread from './SourceThread';
 import MarkerOffer from './MarkerOffer';
 import CarryOffer from './CarryOffer';
 import StageUpOffer from './StageUpOffer';
@@ -1013,6 +1014,13 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 sessionId={typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Date.now())}
                 lineage={lineage}
               />
+              {/* C3: the source thread. Renders only what this response's
+                  own provenance carries -- passage metadata always, passage
+                  text only when the server cleared it, and an honest
+                  no-passage line when retrieval grounded nothing. */}
+              {firstReadingProvenance && (
+                <SourceThread provenance={firstReadingProvenance} accent={accent} />
+              )}
               {signedIn && visitId && <MarkerOffer visitId={visitId} />}
               {signedIn && visitId && <CarryOffer visitId={visitId} />}
               {signedIn && pendingStageUps.length > 0 && (

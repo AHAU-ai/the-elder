@@ -265,6 +265,8 @@ export const nl: Messages = {
 
   'reading.closing_default': "Het vuur heeft ontvangen wat je meebracht. Draag mee wat het teruggaf.",
   'reading.region': "De lezing",
+  'reading.source_thread': "Bronnendraad",
+  'reading.no_passage': "Er is geen passage opgehaald voor deze vertelling.",
   'reading.reveal_now': "De hele lezing nu tonen",
   'reading.own_pace': "Lezen in je eigen tempo",
   'reading.myth_of': "De mythe van {archetype}",

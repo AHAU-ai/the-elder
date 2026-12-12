@@ -265,6 +265,8 @@ export const da: Messages = {
 
   'reading.closing_default': "Ilden har modtaget det, du bragte. Bær med dig det, den gav tilbage.",
   'reading.region': "Læsningen",
+  'reading.source_thread': "Kildetråd",
+  'reading.no_passage': "Ingen passage blev hentet til denne fortælling.",
   'reading.reveal_now': "Vis hele læsningen nu",
   'reading.own_pace': "Læs i dit eget tempo",
   'reading.myth_of': "Myten om {archetype}",

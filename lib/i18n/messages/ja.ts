@@ -266,6 +266,8 @@ export const ja: Messages = {
 
   'reading.closing_default': "火はあなたの持ってきたものを受け取りました。火が返したものを携えて行きなさい。",
   'reading.region': "リーディング",
+  'reading.source_thread': "出典の糸",
+  'reading.no_passage': "この語りに取得された書庫の一節はありません。",
   'reading.reveal_now': "リーディングの全文を今すぐ表示",
   'reading.own_pace': "自分のペースで読む",
   'reading.myth_of': "{archetype}の神話",

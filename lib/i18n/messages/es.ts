@@ -265,6 +265,8 @@ export const es: Messages = {
 
   'reading.closing_default': "El fuego ha recibido lo que trajiste. Lleva contigo lo que te devolvió.",
   'reading.region': "La lectura",
+  'reading.source_thread': "Hilo de fuentes",
+  'reading.no_passage': "No se recuperó ningún pasaje para este relato.",
   'reading.reveal_now': "Mostrar la lectura completa ahora",
   'reading.own_pace': "Leer a tu propio ritmo",
   'reading.myth_of': "El mito de {archetype}",

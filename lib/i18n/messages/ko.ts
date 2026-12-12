@@ -268,6 +268,8 @@ export const ko: Messages = {
 
   'reading.closing_default': "불이 당신이 가져온 것을 받았습니다. 불이 돌려준 것을 지니고 가세요.",
   'reading.region': "리딩",
+  'reading.source_thread': "출처의 실",
+  'reading.no_passage': "이 이야기에 가져온 구절이 없습니다.",
   'reading.reveal_now': "리딩 전체를 지금 보기",
   'reading.own_pace': "내 속도로 읽기",
   'reading.myth_of': "{archetype}의 신화",

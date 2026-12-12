@@ -297,6 +297,8 @@ export const en = {
   // ── Reading components ────────────────────────────────────────────
   'reading.closing_default': 'The fire has received what you brought. Carry what it returned.',
   'reading.region': 'The reading',
+  'reading.source_thread': 'Source thread',
+  'reading.no_passage': 'No passage was retrieved for this telling.',
   'reading.reveal_now': 'Reveal the full reading now',
   'reading.own_pace': 'Read at your own pace',
   'reading.myth_of': 'The myth of {archetype}',

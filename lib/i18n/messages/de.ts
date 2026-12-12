@@ -265,6 +265,8 @@ export const de: Messages = {
 
   'reading.closing_default': "Das Feuer hat empfangen, was du gebracht hast. Trage, was es dir zurückgab.",
   'reading.region': "Die Deutung",
+  'reading.source_thread': "Quellenfaden",
+  'reading.no_passage': "Für diese Erzählung wurde keine Passage abgerufen.",
   'reading.reveal_now': "Die ganze Deutung jetzt enthüllen",
   'reading.own_pace': "In deinem eigenen Tempo lesen",
   'reading.myth_of': "Der Mythos von {archetype}",

@@ -72,6 +72,11 @@ export interface RetrievedPassage {
   passageId: string;
   section: string; // human label, e.g. "Part IV — The Dawn"
   source: string; // e.g. "Stanzione, Popol Wuj (Ximénez 1701–1703)"
+  /** C3: the passage's own text, present only when lib/corpusDisplayRights.ts
+   *  marks this source cleared for reader-facing display. Set server-side at
+   *  response time; the client can never receive text the owner has not
+   *  cleared. Absent everywhere else, including all of today's voices. */
+  text?: string;
 }
 
 export interface ReadingProvenance extends ProvenanceTriple {
@@ -216,6 +221,15 @@ export function provenanceMetadata(p: ReadingProvenance): Record<string, unknown
     contract_version: p.contractVersion,
     voice: p.voiceKey,
     passage_ids: p.passages.map((x) => x.passageId),
+    // C3: per-passage metadata for the seeker's source thread. `text` rides
+    // along only when it was already cleared server-side (see RetrievedPassage);
+    // this map never adds it, only carries what the route decided.
+    passages: p.passages.map((x) => ({
+      id: x.passageId,
+      source: x.source,
+      section: x.section,
+      ...(x.text ? { text: x.text } : {}),
+    })),
     generated_at: p.generatedAt,
   };
 }

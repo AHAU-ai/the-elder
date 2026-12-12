@@ -8,6 +8,7 @@ import { buildSystemPrompt } from '@/lib/system-prompt-builder';
 import { MORE_TOKEN, clampSegmentIndex, assembleSegmentedReading, segmentedDeliveryApplies, SEGMENT_MAX, divineRateBucket } from '@/lib/segmentedDelivery';
 import { enforceImageFirst } from '@/lib/mythopoetics/imageBeforeExplanation';
 import { stripCorpusMarker } from '@/lib/corpusMarker';
+import { passageDisplayCleared } from '@/lib/corpusDisplayRights';
 import { scrubEchoedNames } from '@/lib/returning/echoedNames';
 import { LineageKey } from '@/lib/lineages';
 import { LINEAGE_ARCHETYPES } from '@/lib/archetypes';
@@ -1340,6 +1341,10 @@ export async function POST(req: NextRequest) {
       passageId: m.passageId,
       section: m.section,
       source: m.source,
+      // C3: passage text reaches the seeker only for sources the owner has
+      // cleared for display (lib/corpusDisplayRights.ts, empty by default).
+      // Everything else stays metadata-only, exactly as before.
+      ...(passageDisplayCleared(m.source) ? { text: m.body } : {}),
     })),
     // Figure Continuity (spec G9): disclose when this reading built on a
     // confirmed pairing whose counterpart was the model's own recollection,

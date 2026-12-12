@@ -266,6 +266,8 @@ export const zh: Messages = {
 
   'reading.closing_default': "火已接下你带来的东西。带上它还给你的吧。",
   'reading.region': "解读",
+  'reading.source_thread': "出处之线",
+  'reading.no_passage': "本次讲述没有检索到任何段落。",
   'reading.reveal_now': "立即显示完整解读",
   'reading.own_pace': "按你自己的节奏阅读",
   'reading.myth_of': "{archetype}的神话",
