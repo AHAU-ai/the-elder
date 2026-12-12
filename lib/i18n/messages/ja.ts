@@ -249,6 +249,8 @@ export const ja: Messages = {
   'council.rekindle': "火をおこし直す",
   'council.speak_own_instead': "代わりに自分の問いを語る",
   'council.deepen': "この神話を深める",
+  'council.continue': "続ける",
+  'council.more': "その他",
   'council.ask_question': "問いを立てる",
   'council.back': "戻る",
   'council.or_choose': "または、他の人が火へ運んだ問いから選ぶ",

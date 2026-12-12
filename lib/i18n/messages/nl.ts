@@ -248,6 +248,8 @@ export const nl: Messages = {
   'council.rekindle': "Het vuur opnieuw ontsteken",
   'council.speak_own_instead': "Liever mijn eigen vraag stellen",
   'council.deepen': "Deze mythe verdiepen",
+  'council.continue': "Doorgaan",
+  'council.more': "Meer",
   'council.ask_question': "Een vraag stellen",
   'council.back': "Terug",
   'council.or_choose': "Of kies uit vragen die anderen naar het vuur hebben gebracht",

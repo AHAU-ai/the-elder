@@ -279,6 +279,8 @@ export const en = {
   'council.rekindle': 'Rekindle the Fire',
   'council.speak_own_instead': 'Speak your own question instead',
   'council.deepen': 'Deepen this myth',
+  'council.continue': 'Continue',
+  'council.more': 'More',
   'council.ask_question': 'Ask a question',
   'council.back': 'Back',
   'council.or_choose': 'Or choose from questions others have carried to the fire',
