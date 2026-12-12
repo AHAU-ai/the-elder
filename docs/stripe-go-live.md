@@ -20,6 +20,13 @@ key inside it, so a swapped scope fails loudly instead of charging real cards.
 
 ## Price ids
 
+**Update 2026-12-12:** the single paid plan (Kept) is now $10/month and $120/year,
+created in the Temporal Bridges Institute sandbox (`acct_1UliPMQkDLN4vXxD`, product
+`prod_VnJR1wm44oMm1d`). Test price ids: `STRIPE_PRICE_KEPT_MONTHLY=price_1UliopQkDLN4vXxDPvQtj8UG`,
+`STRIPE_PRICE_KEPT_ANNUAL=price_1UlioqQkDLN4vXxDC976uXJs`. Council stays unpurchasable
+(`COUNCIL_PURCHASABLE` off). Live-mode prices still need creating before go-live. The
+table below is the earlier price set and is superseded for Kept.
+
 | Plan | Test | Live |
 | --- | --- | --- |
 | Kept monthly $8 | `price_1UApz9QivRu0hLGsFfkuLz7Y` | `price_1UApokQivRu0hLGs7UCt967r` |
@@ -43,7 +50,7 @@ key inside it, so a swapped scope fails loudly instead of charging real cards.
 
 Blockers first; do not enable checkout until these are done:
 
-- [ ] **Crisis first, IP-limit half.** The tier-gate half is fixed (crisis turns skip the entitlement check). The IP daily limit in `app/api/divine/route.ts` still returns before the welfare result exists, so a crisis message from a seeker at the daily limit gets limit copy, not 988. Move it after the hard block or add the 988 / Crisis Text Line line to that response. Add a test: crisis message from a seeker at the cap.
+- [x] **Crisis first, IP-limit half.** Fixed: a request the IP daily limit would refuse is first checked for a crisis-tier turn (`lib/limitCrisis.ts`, wired in `app/api/divine/route.ts`); a crisis turn gets the 988 / Crisis Text Line copy, not limit copy. Unit test: `lib/limitCrisis.test.ts`.
 - [ ] Migration `031` (and any later ones) applied to the **production** Neon branch.
 - [ ] Stripe account activated, bank added, live Customer Portal configured (`STRIPE_PORTAL_CONFIGURATION` if you use a saved configuration).
 - [ ] `CRON_SECRET` set in Production and the reconcile cron scheduled.
