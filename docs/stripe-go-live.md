@@ -50,7 +50,7 @@ table below is the earlier price set and is superseded for Kept.
 
 Blockers first; do not enable checkout until these are done:
 
-- [ ] **Crisis first, IP-limit half.** The tier-gate half is fixed (crisis turns skip the entitlement check). The IP daily limit in `app/api/divine/route.ts` still returns before the welfare result exists, so a crisis message from a seeker at the daily limit gets limit copy, not 988. Move it after the hard block or add the 988 / Crisis Text Line line to that response. Add a test: crisis message from a seeker at the cap.
+- [x] **Crisis first, IP-limit half.** Fixed: a request the IP daily limit would refuse is first checked for a crisis-tier turn (`lib/limitCrisis.ts`, wired in `app/api/divine/route.ts`); a crisis turn gets the 988 / Crisis Text Line copy, not limit copy. Unit test: `lib/limitCrisis.test.ts`.
 - [ ] Migration `031` (and any later ones) applied to the **production** Neon branch.
 - [ ] Stripe account activated, bank added, live Customer Portal configured (`STRIPE_PORTAL_CONFIGURATION` if you use a saved configuration).
 - [ ] `CRON_SECRET` set in Production and the reconcile cron scheduled.

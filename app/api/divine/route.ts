@@ -65,6 +65,7 @@ import { getRecentFeedbackTally, buildFeedbackSteer } from '@/lib/feedbackLedger
 import { lineageToVoiceKey } from '@/lib/lineageToVoiceKey';
 import { deriveEffectiveTier, getTierRecord } from '@/lib/tierLedger';
 import { checkTierEntitlement } from '@/lib/tierEntitlement';
+import { limitedRequestCrisis } from '@/lib/limitCrisis';
 import { assembleFigureContext } from '@/lib/returning/figureContinuity';
 import { extractMappingOffer, type ParsedMappingOffer } from '@/lib/returning/mappingSignal';
 import { resolveCounterpart } from '@/lib/returning/counterpartMatch';
@@ -290,6 +291,41 @@ export async function POST(req: NextRequest) {
   const requestSessionId = generateSessionId();
 
   if (!rl.allowed) {
+    // Crisis first: the welfare result does not exist yet at this point, so a
+    // seeker at the daily cap who writes something in crisis would get limit
+    // copy and no 988. Check the latest turn before refusing; a crisis result
+    // returns the same hard-block copy as the §5.4 block below. Distress and
+    // ordinary turns keep the limit response unchanged.
+    const limitedLatest = [...(body.messages as Message[])]
+      .reverse()
+      .find((m) => m.role === 'user')?.content ?? '';
+    const limitClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const limitedCrisis = await limitedRequestCrisis(limitedLatest, async (judgeSystem, judgeUser) => {
+      const res = await limitClient.messages.create({
+        model: WELFARE_MODEL, max_tokens: 64,
+        system: judgeSystem,
+        messages: [{ role: 'user', content: judgeUser }],
+      });
+      const b = res.content.find((x) => x.type === 'text');
+      return b && 'text' in b ? b.text : '';
+    });
+    if (limitedCrisis) {
+      console.warn('[divine/limit-crisis] crisis turn at the daily limit; served crisis copy, not limit copy');
+      const limitST = await serverText(languageNameFromInput(body.languageName));
+      return NextResponse.json(
+        {
+          text: limitST.safety('server.crisis_adult', CRISIS_DIRECTIVE),
+          readyToRead: false,
+          remaining: rl.remaining,
+          ceilingCategory: 'welfare_crisis',
+          archetypeName: null,
+          _welfare: { tier: 'crisis', hardBlocked: true },
+          _provenance: provenanceMetadata({ ...currentTriple(), voiceKey, generatedAt: new Date().toISOString(), passages: [] }),
+        },
+        { status: 200 }
+      );
+    }
+
     const hours = Math.ceil(rl.resetIn / 3600000);
     return NextResponse.json(
       {
