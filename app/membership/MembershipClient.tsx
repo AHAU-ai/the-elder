@@ -52,9 +52,12 @@ type Status =
   | { kind: 'error' }
 
 export default function MembershipClient({ checkoutEnabled, expiredLink }: { checkoutEnabled: boolean; expiredLink: boolean }) {
-  const [status, setStatus] = useState<Status>(expiredLink && checkoutEnabled ? { kind: 'signin' } : { kind: 'idle' })
+  const [status, setStatus] = useState<Status>(expiredLink ? { kind: 'signin' } : { kind: 'idle' })
   const [email, setEmail] = useState('')
   const [sending, setSending] = useState(false)
+  const [portalPending, setPortalPending] = useState(false)
+  const [portalNotice, setPortalNotice] = useState('')
+  const [managing, setManaging] = useState(false)
 
   const startCheckout = async (interval: Interval) => {
     if (!checkoutEnabled || status.kind === 'starting') return
@@ -81,14 +84,25 @@ export default function MembershipClient({ checkoutEnabled, expiredLink }: { che
   }
 
   const openPortal = async () => {
+    if (portalPending) return
+    setManaging(true)
+    setPortalPending(true)
+    setPortalNotice('')
     try {
       const res = await fetch('/api/stripe/portal', { method: 'POST' })
+      if (res.status === 401) { setStatus({ kind: 'signin' }); return }
+      if (res.status === 404) {
+        setPortalNotice('No membership was found for this account. Use the email you subscribed with.')
+        return
+      }
       if (!res.ok) throw new Error('portal failed')
       const data = await res.json()
       if (!data?.url) throw new Error('no portal url')
       window.location.href = data.url
     } catch {
-      setStatus({ kind: 'error' })
+      setPortalNotice('The billing portal is unavailable right now. Please try again later.')
+    } finally {
+      setPortalPending(false)
     }
   }
 
@@ -160,6 +174,16 @@ export default function MembershipClient({ checkoutEnabled, expiredLink }: { che
           {KEPT_FEATURES.map((f) => <li key={f}>{f}</li>)}
         </ul>
 
+        <section aria-label="Existing memberships" style={{ margin: '0 0 28px', color: C.ash }}>
+          <button type="button" onClick={openPortal} disabled={portalPending} style={{
+            background: 'transparent', border: `1px solid ${C.gold}`, color: C.gold,
+            padding: '9px 16px', borderRadius: 4, cursor: portalPending ? 'wait' : 'pointer',
+          }}>
+            {portalPending ? 'Opening billing portal…' : 'Manage or cancel membership'}
+          </button>
+          {portalNotice && <p role="status">{portalNotice}</p>}
+        </section>
+
         {status.kind === 'resting' ? (
           <p style={{
             fontFamily: "'Gentium Plus',Georgia,serif", fontStyle: 'italic',
@@ -181,7 +205,7 @@ export default function MembershipClient({ checkoutEnabled, expiredLink }: { che
                 fontFamily: "'Gentium Plus',Georgia,serif", fontStyle: 'italic',
                 color: C.ash, fontSize: '0.85rem', lineHeight: 1.8, marginBottom: 12,
               }}>
-                {expiredLink ? 'This sign-in link could not be used. Request a new one below.' : 'Sign in before choosing a membership.'}
+                {expiredLink ? 'This sign-in link could not be used. Request a new one below.' : managing ? 'Sign in with the email you used to subscribe. Then choose Manage or cancel membership again.' : 'Sign in before choosing a membership.'}
               </p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                 <input
@@ -221,17 +245,7 @@ export default function MembershipClient({ checkoutEnabled, expiredLink }: { che
             }}>
               You already have a membership.
             </p>
-            <button
-              onClick={openPortal}
-              style={{
-                background: 'radial-gradient(ellipse at 50% 28%, #25160e, #0c0908 68%)', border: `1px solid ${C.gold}`, color: C.gold,
-                fontFamily: "'Gentium Plus',Georgia,serif", fontSize: '0.6rem',
-                letterSpacing: '0.2em', padding: '10px 18px', cursor: 'pointer',
-                textTransform: 'uppercase',
-              }}
-            >
-              Manage membership
-            </button>
+
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>

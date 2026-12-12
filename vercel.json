@@ -13,7 +13,7 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "review/elder-static-only": false
+      "review/elder-membership-safeguards": false
     }
   }
 }
