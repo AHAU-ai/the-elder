@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../lib/i18n/apiError';
 import type { MessageKey } from '../../lib/i18n/translate';
 import { LINEAGE_ARCHETYPES, ArchetypeCard } from '../../lib/archetypes';
 import OracleResponse from './OracleResponse';
+import CouncilMore from './CouncilMore';
 import CrisisHelpLink from './CrisisHelpLink';
 import CrisisNotice from './CrisisNotice';
 import ReadingSegment from './ReadingSegment';
@@ -550,7 +551,7 @@ const COUNCIL_QUESTION_KEYS: Array<[MessageKey, MessageKey]> = [
 ];
 type AskMode = 'own' | 'choose';
 
-function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean }) {
+function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker, onRegisterShare }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean; onRegisterShare?: (api: { open: () => void } | null) => void }) {
   const { t, tp, languageName } = useLanguage();
   const lin = useLocalizedLineages()[lineage];
   const COUNCIL_QUESTIONS: CouncilQuestion[] = COUNCIL_QUESTION_KEYS.map(([label, text]) => ({ label: t(label), text: t(text) }));
@@ -564,6 +565,11 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // server grafts the prior chain); 'question' is the original free-text
   // council follow-up. null = neither chosen yet (the two-button fork shows).
   const [followMode, setFollowMode] = useState<null | 'deepen' | 'question'>(null);
+  // S1 progressive disclosure: after the first Reading lands, one primary
+  // Continue shows instead of the deepen/question fork. Tapping Continue
+  // only reveals that existing fork below -- it never starts a request,
+  // so nothing is spent or generated before the seeker picks a path.
+  const [continueOpen, setContinueOpen] = useState(false);
   const [input, setInput] = useState('');
   const [selectedQ, setSelectedQ] = useState<CouncilQuestion | null>(null);
   const [history, setHistory] = useState<Message[]>([]);
@@ -635,6 +641,15 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // away, whether THIS letter is emailed back to them and after how long.
   const [keptLetterId, setKeptLetterId] = useState<number | null>(null);
   const [cardMarker, setCardMarker] = useState<MarkerType>('pattern');
+  // S1: let the surrounding "more" control offer Share only while this
+  // reading actually has a card (a kept gift sets cardLine). Registers an
+  // opener for exactly that window and clears it on unmount, so the Share
+  // item is an honest absence otherwise, never a dead button.
+  useEffect(() => {
+    if (!onRegisterShare) return;
+    onRegisterShare(cardLine ? { open: () => setCardOpen(true) } : null);
+    return () => onRegisterShare(null);
+  }, [cardLine, onRegisterShare]);
   // Brainstorm item #2, full pass: whether this signed-in seeker has at
   // least one floor-crossed recurring marker at all -- checked once on
   // mount, used only to decide whether the pre-reading greeting below
@@ -951,7 +966,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 lineageKey={lineage}
                 archetypeName={firstReadingArchetype}
                 signedIn={!!signedIn}
-                onAskAgain={() => { setFirstReading(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
+                onAskAgain={() => { setFirstReading(null); setContinueOpen(false); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
                 soundEnabled={soundEnabled}
                 hasMythStatement={hasMythStatement}
                 onSettled={() => markSettled('first')}
@@ -1055,13 +1070,25 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         </div>
       )}
 
-      {/* After the Reading lands: the seeker chooses how to continue.
+      {/* After the Reading lands: one primary Continue (S1). It reveals
+          the existing continue fork below rather than starting anything:
           'Deepen this myth' takes the next turn back through the Reading
           path with chainAction: 'deepen' so the server continues this
           seeker's own chain at the next depth; 'Ask a question' is the
-          original free-text council follow-up. Deepen is signed-in only \u2014
+          original free-text council follow-up. Deepen is signed-in only --
           an anonymous seeker has no chain to continue by construction. */}
-      {firstReading && !followMode && !loading && (
+      {firstReading && !followMode && !loading && !continueOpen && (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button onClick={() => setContinueOpen(true)} style={{
+            background: C.gold, border: `1px solid ${C.gold}`, color: '#17110a',
+            fontFamily: "'Gentium Plus',Georgia,serif", fontSize: '0.63rem', letterSpacing: '0.22em',
+            padding: '11px 20px', cursor: 'pointer', textTransform: 'uppercase', whiteSpace: 'nowrap',
+          }}>
+            {t('council.continue')}
+          </button>
+        </div>
+      )}
+      {firstReading && !followMode && !loading && continueOpen && (
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
           {signedIn && (
             <button onClick={() => { setFollowMode('deepen'); setInput(''); setTimeout(() => inputRef.current?.focus(), 50); }} style={{
@@ -1219,13 +1246,21 @@ interface CouncilTabsProps {
    *  plus this component's local per-tab `tabPulse` bumps) up to that
    *  single instance instead. See Threshold.tsx's council branch. */
   onPulseChange?: (pulse: number) => void;
+  /** S1: the fire's runtime mute, owned by Threshold and applied by the
+   *  hoisted FireAtmosphere, so the "more" control can carry the sound
+   *  item in place of the old corner button (suppressed this phase). */
+  fireMuted?: boolean;
+  onFireMutedChange?: (muted: boolean) => void;
 }
 
-export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange }: CouncilTabsProps) {
+export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange, fireMuted, onFireMutedChange }: CouncilTabsProps) {
   useElderPhase('council'); // a steady, low attention while seeker and Elder speak
   const [activeTab, setActiveTab] = useState<TabId>('council');
   const { t } = useLanguage();
   const [showAdvanced, setShowAdvanced] = useState(false);
+  // S1: the council tab registers a Share opener here while its reading
+  // has a kept card, so the "more" control can offer Share honestly.
+  const [shareApi, setShareApi] = useState<{ open: () => void } | null>(null);
   const lin = useLocalizedLineages()[lineage];
   const accent = lin.palette.primary;
 
@@ -1302,21 +1337,23 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
             switch gets a fresh entrance. */}
         {activeTab === 'mythology'  && <PhaseFade key="mythology"><MythologyTab  lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
         {activeTab === 'archetypes' && <PhaseFade key="archetypes"><ArchetypesTab lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
-        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} /></PhaseFade>}
+        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} onRegisterShare={setShareApi} /></PhaseFade>}
 
-        {/* Advanced toggle */}
-        <div style={{ textAlign: 'center', marginTop: 26 }}>
-          <button
-            onClick={() => { setShowAdvanced(a => !a); if (showAdvanced) setActiveTab('council'); }}
-            style={{
-              background: 'transparent', border: 'none', color: 'var(--ink-readable)',
-              fontFamily: "'Gentium Plus',Georgia,serif", fontSize: 'var(--control-type-min)', letterSpacing: '0.24em',
-              cursor: 'pointer', textTransform: 'uppercase',
-            }}
-          >
-            {showAdvanced ? `◇ ${t('council.hide_deeper')} ◇` : `◇ ${t('council.show_deeper')} ◇`}
-          </button>
-        </div>
+        {/* S1: one small "more" control near the fire now carries what the
+            old deeper-paths toggle and the fire's corner sound button
+            exposed -- Council / Mythology / Archetypes tabs, sound, and
+            Share (once this reading has a kept card). No feature is
+            removed; the tab strip itself is unchanged once expanded. The
+            control lives at this root so it persists across tab switches. */}
+        <CouncilMore
+          accent={accent}
+          soundEnabled={soundEnabled}
+          muted={fireMuted}
+          onMutedChange={onFireMutedChange}
+          onShowTab={(id) => { setShowAdvanced(true); setActiveTab(id); }}
+          canShare={shareApi !== null}
+          onShare={() => shareApi?.open()}
+        />
 
         {/* Return */}
         <div style={{ textAlign: 'center', marginTop: 48 }}>
