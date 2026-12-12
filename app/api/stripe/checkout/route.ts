@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUserId } from '@/lib/auth';
 import { getStripe } from '@/lib/stripeClient';
-import { ensureBillingCustomer, getBillingByUser } from '@/lib/billingStore';
+import { ensureBillingCustomer, getBillingByUser, reserveCheckout, recordCheckoutUrl } from '@/lib/billingStore';
 import {
   isCheckoutEnabled,
   isCouncilPurchasable,
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
   try {
     const stripe = getStripe();
     let billing = await getBillingByUser(userId);
-    if (billing && billing.stripeStatus && ['active', 'trialing', 'past_due'].includes(billing.stripeStatus)) {
+    if (billing && billing.stripeStatus && !['canceled', 'incomplete_expired'].includes(billing.stripeStatus)) {
       return NextResponse.json({ error: 'already subscribed', portal: '/api/stripe/portal' }, { status: 409 });
     }
     if (!billing) {
@@ -72,15 +72,36 @@ export async function POST(req: NextRequest) {
       billing = await ensureBillingCustomer(userId, customer.id);
     }
 
+    const hold = await reserveCheckout(userId, billing.stripeCustomerId, price);
+    if (!hold) return NextResponse.json({ error: 'already subscribed', portal: '/api/stripe/portal' }, { status: 409 });
+    // Same account can't open two different offers at once. A retry for the
+    // same offer can reopen its existing session after coverage is checked.
+    if (hold.price !== price) return NextResponse.json({ error: 'A different checkout is already open.', code: 'checkout_in_progress' }, { status: 409 });
+    // Re-read Stripe itself in case an earlier Checkout just finished and
+    // its entitlement webhook hasn't arrived yet. Any uncertain lookup
+    // prevents another checkout rather than charging again.
+    for await (const subscription of stripe.subscriptions.list({ customer: billing.stripeCustomerId, status: 'all', limit: 100 })) {
+      if (!['canceled', 'incomplete_expired'].includes(subscription.status)) {
+        return NextResponse.json({ error: 'already subscribed', portal: '/api/stripe/portal' }, { status: 409 });
+      }
+    }
+    if (hold.url) return NextResponse.json({ url: hold.url });
+    if (hold.expires.getTime() - Date.now() < 31 * 60_000) {
+      return NextResponse.json({ error: 'Checkout window is closing. Try again later.', code: 'checkout_in_progress' }, { status: 409 });
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
+      expires_at: Math.floor(hold.expires.getTime() / 1000),
       customer: billing.stripeCustomerId,
       client_reference_id: String(userId),
       line_items: [{ price, quantity: 1 }],
       subscription_data: { metadata: { user_id: String(userId) } },
       success_url: `${siteUrl()}/?membership=success`,
       cancel_url: `${siteUrl()}/?membership=cancelled`,
-    });
+    }, { idempotencyKey: `elder-checkout-${hold.key}` });
+    if (!session.url) return NextResponse.json({ error: 'could not start checkout' }, { status: 502 });
+    await recordCheckoutUrl(userId, hold.key, session.url);
     return NextResponse.json({ url: session.url });
   } catch (err) {
     console.error('[stripe/checkout] failed:', err);

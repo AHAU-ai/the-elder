@@ -8,25 +8,24 @@ export const runtime = 'nodejs';
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token');
   const origin = req.nextUrl.origin;
+  const target = req.nextUrl.searchParams.get('next') === 'membership' ? '/membership' : '/';
 
-  if (!token || !process.env.DATABASE_URL) {
-    return NextResponse.redirect(`${origin}/?authError=1`);
+  if (!token || !process.env.DATABASE_URL || !process.env.ELDER_SESSION_SECRET) {
+    return NextResponse.redirect(`${origin}${target}?authError=1`);
   }
 
   try {
     const sql = neon(process.env.DATABASE_URL);
 
     const rows = await sql`
-      SELECT id, email FROM elder_login_token
+      UPDATE elder_login_token SET used_at = now()
       WHERE token = ${token} AND used_at IS NULL AND expires_at > now()
-      LIMIT 1
+      RETURNING email
     `;
     if (rows.length === 0) {
-      return NextResponse.redirect(`${origin}/?authError=1`);
+      return NextResponse.redirect(`${origin}${target}?authError=1`);
     }
-    const { id: tokenId, email } = rows[0];
-
-    await sql`UPDATE elder_login_token SET used_at = now() WHERE id = ${tokenId}`;
+    const { email } = rows[0];
 
     // §Acquisition attribution (lib/referral.ts) -- first-touch only.
     // referral_source/referred_at are in the INSERT's VALUES but
@@ -44,11 +43,11 @@ export async function GET(req: NextRequest) {
     `;
     const userId = Number(userRows[0].id);
 
-    const res = NextResponse.redirect(`${origin}/`);
+    const res = NextResponse.redirect(`${origin}${target}`);
     setSessionCookie(res, userId);
     return res;
   } catch (err) {
     console.error('[auth/verify] Failed to verify login token:', err);
-    return NextResponse.redirect(`${origin}/?authError=1`);
+    return NextResponse.redirect(`${origin}${target}?authError=1`);
   }
 }
