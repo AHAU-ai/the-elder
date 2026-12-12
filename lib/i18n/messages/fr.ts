@@ -164,6 +164,7 @@ export const fr: Messages = {
   'confirm.reason_name': "c’est le nom le plus proche que le feu reconnaisse",
   'confirm.yes': "Oui — entrer ici",
   'confirm.differently': "Choisir autrement",
+  'confirm.another_way': "Le dire autrement",
 
   'time.unknown': "il y a un moment",
   'time.today': "aujourd’hui",

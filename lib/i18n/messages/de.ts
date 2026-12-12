@@ -164,6 +164,7 @@ export const de: Messages = {
   'confirm.reason_name': "das ist der nächste Name, den das Feuer erkennt",
   'confirm.yes': "Ja — hier eintreten",
   'confirm.differently': "Anders wählen",
+  'confirm.another_way': "Anders erzählen",
 
   'time.unknown': "vor einer Weile",
   'time.today': "heute",

@@ -448,6 +448,26 @@ function NameItYourself({
   // is only ever called from that confirm step's "Yes", never from here
   // directly.
   const [pendingCandidate, setPendingCandidate] = useState<RoutedCandidate | null>(null);
+  // S2: the full ranked proposal list, not just the top one, so "tell it
+  // another way" can re-route the SAME inquiry to the next candidate with
+  // its own one-line reason. Each proposal still lands in LineageConfirm
+  // and is only ever crossed by its own "Yes" -- re-routing never accepts
+  // on the seeker's behalf.
+  const [pendingQueue, setPendingQueue] = useState<RoutedCandidate[]>([]);
+  const [pendingIndex, setPendingIndex] = useState(0);
+
+  function propose(candidates: RoutedCandidate[]) {
+    setPendingQueue(candidates);
+    setPendingIndex(0);
+    setPendingCandidate(candidates[0] ?? null);
+  }
+
+  function tellAnotherWay() {
+    const next = pendingIndex + 1;
+    if (next >= pendingQueue.length) return;
+    setPendingIndex(next);
+    setPendingCandidate(pendingQueue[next]);
+  }
 
   function submitText() {
     // routeInquiry's own index still carries a live 'dreamtime' entry (kept
@@ -458,7 +478,7 @@ function NameItYourself({
     const routed = routeInquiry(text).filter(c => !HIDDEN_LINEAGE_KEYS.has(c.lineageKey as LineageKey));
     if (routed.length > 0) {
       setNoMatch(false);
-      setPendingCandidate(routed[0]);
+      propose(routed);
       return;
     }
     // Fallback: the older UI-copy keyword match still catches inquiries
@@ -469,7 +489,7 @@ function NameItYourself({
     const key = matchLineageByText(text, Object.fromEntries(lineages.map(l => [l.key, l])));
     if (key && !HIDDEN_LINEAGE_KEYS.has(key)) {
       setNoMatch(false);
-      setPendingCandidate({ lineageKey: key as RoutedCandidate['lineageKey'], reason: 'this is the closest name the fire recognizes', reasonKind: 'name', score: 0 });
+      propose([{ lineageKey: key as RoutedCandidate['lineageKey'], reason: 'this is the closest name the fire recognizes', reasonKind: 'name', score: 0 }]);
     } else {
       setNoMatch(true);
     }
@@ -479,6 +499,8 @@ function NameItYourself({
     return (
       <LineageConfirm
         candidate={pendingCandidate}
+        hasAnother={pendingIndex + 1 < pendingQueue.length}
+        onTellAnotherWay={tellAnotherWay}
         onAccept={(key) => {
           setPendingCandidate(null);
           onSelect(key);

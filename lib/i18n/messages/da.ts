@@ -164,6 +164,7 @@ export const da: Messages = {
   'confirm.reason_name': "dette er det nærmeste navn, ilden genkender",
   'confirm.yes': "Ja — gå ind her",
   'confirm.differently': "Vælg anderledes",
+  'confirm.another_way': "Fortæl det på en anden måde",
 
   'time.unknown': "for et stykke tid siden",
   'time.today': "i dag",

@@ -165,6 +165,7 @@ export const zh: Messages = {
   'confirm.reason_name': "这是火所能认出的最接近的名字",
   'confirm.yes': "是——从这里进入",
   'confirm.differently': "另作选择",
+  'confirm.another_way': "换一种讲法",
 
   'time.unknown': "不久前",
   'time.today': "今天",

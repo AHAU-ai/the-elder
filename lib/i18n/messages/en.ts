@@ -189,6 +189,7 @@ export const en = {
   'confirm.reason_name': 'this is the closest name the fire recognizes',
   'confirm.yes': 'Yes — enter here',
   'confirm.differently': 'Choose differently',
+  'confirm.another_way': 'Tell it another way',
 
   // ── Time ──────────────────────────────────────────────────────────
   'time.unknown': 'a while ago',

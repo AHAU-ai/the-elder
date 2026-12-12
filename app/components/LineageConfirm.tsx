@@ -23,10 +23,17 @@ export default function LineageConfirm({
   candidate,
   onAccept,
   onChooseDifferently,
+  hasAnother = false,
+  onTellAnotherWay,
 }: {
   candidate: RoutedCandidate;
   onAccept: (key: LineageKey) => void;
   onChooseDifferently: () => void;
+  /** S2: true when the router has a further ranked candidate for the same
+   *  inquiry, so a "tell it another way" re-route can be offered. Absent
+   *  honestly when there is no next proposal -- never a dead control. */
+  hasAnother?: boolean;
+  onTellAnotherWay?: () => void;
 }) {
   const { t } = useLanguage();
   const lineage = useLocalizedLineages()[candidate.lineageKey];
@@ -117,6 +124,25 @@ export default function LineageConfirm({
         >
           {t('confirm.yes')}
         </button>
+        {hasAnother && onTellAnotherWay && (
+          <button
+            onClick={onTellAnotherWay}
+            style={{
+              background: 'transparent',
+              border: '1px solid rgba(212,168,67,0.22)',
+              color: '#e8c97a',
+              fontFamily: FONT_HEADER,
+              fontSize: '0.7rem',
+              letterSpacing: '0.18em',
+              textTransform: 'uppercase',
+              padding: '11px 20px',
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
+            {t('confirm.another_way')}
+          </button>
+        )}
         <button
           onClick={onChooseDifferently}
           style={{

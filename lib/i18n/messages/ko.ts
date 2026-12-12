@@ -167,6 +167,7 @@ export const ko: Messages = {
   'confirm.reason_name': "불이 알아볼 수 있는 가장 가까운 이름입니다",
   'confirm.yes': "예 — 여기로 들어가기",
   'confirm.differently': "다르게 고르기",
+  'confirm.another_way': "다르게 들려주기",
 
   'time.unknown': "얼마 전",
   'time.today': "오늘",

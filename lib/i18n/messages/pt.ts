@@ -164,6 +164,7 @@ export const pt: Messages = {
   'confirm.reason_name': "este é o nome mais próximo que o fogo reconhece",
   'confirm.yes': "Sim — entrar aqui",
   'confirm.differently': "Escolher de outro modo",
+  'confirm.another_way': "Contar de outra maneira",
 
   'time.unknown': "há algum tempo",
   'time.today': "hoje",

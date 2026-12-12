@@ -171,6 +171,7 @@ export const ki: Messages = {
   'confirm.reason_name': "este es el nombre más cercano que el fuego reconoce",
   'confirm.yes': "Sí — entrar aquí",
   'confirm.differently': "Elegir de otro modo",
+  'confirm.another_way': "Contarlo de otra manera",
 
   'time.unknown': "hace un tiempo",
   'time.today': "hoy",

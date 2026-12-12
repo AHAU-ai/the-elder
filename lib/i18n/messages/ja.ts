@@ -165,6 +165,7 @@ export const ja: Messages = {
   'confirm.reason_name': "これは火が認識できる最も近い名です",
   'confirm.yes': "はい — ここから入る",
   'confirm.differently': "別の道を選ぶ",
+  'confirm.another_way': "別の語りで",
 
   'time.unknown': "しばらく前",
   'time.today': "今日",

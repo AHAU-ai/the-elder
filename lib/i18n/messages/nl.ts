@@ -164,6 +164,7 @@ export const nl: Messages = {
   'confirm.reason_name': "dit is de dichtstbijzijnde naam die het vuur herkent",
   'confirm.yes': "Ja — hier binnengaan",
   'confirm.differently': "Anders kiezen",
+  'confirm.another_way': "Vertel het anders",
 
   'time.unknown': "een tijdje geleden",
   'time.today': "vandaag",
