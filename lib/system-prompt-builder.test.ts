@@ -157,6 +157,27 @@ function expectedClause(raw: string): string {
   check('letterOutcomeContext: empty string leaves the prompt byte-identical', buildSystemPrompt('maya', false, false, 'English', '', '', '', '', null, '', null, 0, '') === without);
 }
 
+// 9. S5 (unsuitable-prompt redirect): for EVERY lineage, in both council
+// and reading mode, the built prompt carries the scope-drift handoff with
+// a CONCRETE redirect to the question types the fire holds, and the
+// crisis hard ceiling stays hard beside it. This locks the two halves of
+// the S5 contract: ordinary unsuitable input gets a gentle redirect to a
+// better question type, and nothing here softens the crisis/welfare path
+// (the route's hard block runs before this prompt is ever used).
+{
+  const REDIRECT = 'a wound that keeps finding the seeker';
+  const NO_DEAD_END = 'Never leave the seeker at a bare refusal, a broken voice, or an\nunanswered silence.';
+  for (const key of Object.keys(LINEAGES) as LineageKey[]) {
+    for (const readingMode of [false, true]) {
+      const prompt = buildSystemPrompt(key, false, readingMode);
+      check(`${key} readingMode=${readingMode}: scope-drift handoff present`, prompt.includes('SCOPE DRIFT'));
+      check(`${key} readingMode=${readingMode}: redirect names the question types`, prompt.includes(REDIRECT));
+      check(`${key} readingMode=${readingMode}: no bare refusal or silence for ordinary drift`, prompt.includes(NO_DEAD_END));
+      check(`${key} readingMode=${readingMode}: crisis hard ceiling intact`, prompt.includes('Do not hold what requires a human hand.'));
+    }
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed.`);
   process.exit(1);
