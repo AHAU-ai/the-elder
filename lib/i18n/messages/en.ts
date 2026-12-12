@@ -296,6 +296,7 @@ export const en = {
 
   // ── Reading components ────────────────────────────────────────────
   'reading.closing_default': 'The fire has received what you brought. Carry what it returned.',
+  'reading.held_lightly': 'Hold it lightly: a lens, not a verdict. If you wish, carry one small thing into tomorrow.',
   'reading.region': 'The reading',
   'reading.reveal_now': 'Reveal the full reading now',
   'reading.own_pace': 'Read at your own pace',

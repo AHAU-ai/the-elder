@@ -264,6 +264,7 @@ export const fr: Messages = {
   'council.return': "Retourner au Seuil",
 
   'reading.closing_default': "Le feu a reçu ce que vous avez apporté. Emportez ce qu’il vous a rendu.",
+  'reading.held_lightly': "Tenez-le avec légèreté : une lentille, non un verdict. Si vous le souhaitez, emportez-en une petite chose vers demain.",
   'reading.region': "La lecture",
   'reading.reveal_now': "Révéler la lecture entière maintenant",
   'reading.own_pace': "Lire à votre rythme",

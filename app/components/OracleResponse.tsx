@@ -41,6 +41,12 @@ interface OracleResponseProps {
    *  Closing and the way back), so anything that belongs beneath the reading (a pairing offer) appears
    *  only in the resting state, never over the ceremony. */
   onSettled?: () => void;
+  /** C5: the held-lightly invitation line after the Ceremonial Charge. A UI
+   *  layer only, never part of the prompt or the reading's word count. The
+   *  caller suppresses it whenever the reading crossed any ceiling (a
+   *  referral belongs in the Charge alone); a welfare-crisis path never
+   *  reaches this component at all. */
+  showHeldLightly?: boolean;
 }
 
 // Speech-paced word reveal: short words pass quickly, longer words take a
@@ -71,6 +77,7 @@ export default function OracleResponse({
   text,
   lineageKey = 'default',
   archetypeName = null,
+  showHeldLightly = true,
   onAskAgain,
   containerRef,
   onKeepAsCard,
@@ -301,6 +308,16 @@ export default function OracleResponse({
         </div>
       )}
 
+      {/* C5: a separate, optional held-lightly invitation after the Charge --
+          an invitation, not a prescription, and never part of the telling
+          itself (no prompt change, no word-band effect). Suppressed on any
+          ceiling path (a referral stands alone in the Charge). */}
+      {showClosing && showHeldLightly && (
+        <div className="oracle-line" style={styles.heldLightly}>
+          {t('reading.held_lightly')}
+        </div>
+      )}
+
       {/* Threshold Letter — the return gift, then the way back */}
       {showAskAgain && (
         <ThresholdLetter
@@ -376,6 +393,18 @@ const styles: Record<string, React.CSSProperties> = {
     maxWidth: 420,
     fontStyle: 'normal',
     textTransform: 'uppercase',
+  },
+  heldLightly: {
+    display: 'block',
+    fontFamily: "'Gentium Plus', Georgia, serif",
+    fontStyle: 'italic',
+    fontSize: '0.82rem',
+    color: '#a8916f',
+    textAlign: 'center',
+    marginTop: 18,
+    lineHeight: 1.8,
+    maxWidth: 420,
+    opacity: 0.8,
   },
   askAgain: {
     marginTop: 28,

@@ -264,6 +264,7 @@ export const pt: Messages = {
   'council.return': "Voltar ao Limiar",
 
   'reading.closing_default': "O fogo recebeu o que você trouxe. Leve consigo o que ele devolveu.",
+  'reading.held_lightly': "Segure-o com leveza: uma lente, não um veredito. Se quiser, leve uma pequena coisa para o amanhã.",
   'reading.region': "A leitura",
   'reading.reveal_now': "Revelar a leitura completa agora",
   'reading.own_pace': "Ler no seu próprio ritmo",

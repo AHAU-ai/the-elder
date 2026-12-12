@@ -264,6 +264,7 @@ export const es: Messages = {
   'council.return': "Volver al Umbral",
 
   'reading.closing_default': "El fuego ha recibido lo que trajiste. Lleva contigo lo que te devolvió.",
+  'reading.held_lightly': "Sostenlo con ligereza: una lente, no un veredicto. Si quieres, lleva una pequeña cosa al mañana.",
   'reading.region': "La lectura",
   'reading.reveal_now': "Mostrar la lectura completa ahora",
   'reading.own_pace': "Leer a tu propio ritmo",

@@ -264,6 +264,7 @@ export const de: Messages = {
   'council.return': "Zurück zur Schwelle",
 
   'reading.closing_default': "Das Feuer hat empfangen, was du gebracht hast. Trage, was es dir zurückgab.",
+  'reading.held_lightly': "Halte es leicht: eine Linse, kein Urteil. Wenn du magst, trage eine kleine Sache in den morgigen Tag.",
   'reading.region': "Die Deutung",
   'reading.reveal_now': "Die ganze Deutung jetzt enthüllen",
   'reading.own_pace': "In deinem eigenen Tempo lesen",

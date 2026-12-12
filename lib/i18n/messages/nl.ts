@@ -264,6 +264,7 @@ export const nl: Messages = {
   'council.return': "Terug naar de Drempel",
 
   'reading.closing_default': "Het vuur heeft ontvangen wat je meebracht. Draag mee wat het teruggaf.",
+  'reading.held_lightly': "Houd het licht: een lens, geen oordeel. Neem, als je wilt, één klein ding mee naar morgen.",
   'reading.region': "De lezing",
   'reading.reveal_now': "De hele lezing nu tonen",
   'reading.own_pace': "Lezen in je eigen tempo",

@@ -267,6 +267,7 @@ export const ko: Messages = {
   'council.return': "문턱으로 돌아가기",
 
   'reading.closing_default': "불이 당신이 가져온 것을 받았습니다. 불이 돌려준 것을 지니고 가세요.",
+  'reading.held_lightly': "가볍게 쥐세요. 렌즈이지 판결이 아닙니다. 원하신다면, 작은 한 조각만 내일로 가져가세요.",
   'reading.region': "리딩",
   'reading.reveal_now': "리딩 전체를 지금 보기",
   'reading.own_pace': "내 속도로 읽기",

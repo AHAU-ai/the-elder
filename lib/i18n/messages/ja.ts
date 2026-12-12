@@ -265,6 +265,7 @@ export const ja: Messages = {
   'council.return': "敷居へ戻る",
 
   'reading.closing_default': "火はあなたの持ってきたものを受け取りました。火が返したものを携えて行きなさい。",
+  'reading.held_lightly': "軽やかに持ってください。レンズであって判決ではありません。よろしければ、小さな一かけらを明日へ持っていってください。",
   'reading.region': "リーディング",
   'reading.reveal_now': "リーディングの全文を今すぐ表示",
   'reading.own_pace': "自分のペースで読む",

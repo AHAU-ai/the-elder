@@ -575,6 +575,11 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // thread follow-up -- the card feature only ever cards the first reading.
   const [firstReadingProvenance, setFirstReadingProvenance] = useState<Record<string, unknown> | null>(null);
   const [firstReadingArchetype, setFirstReadingArchetype] = useState<string | null>(null);
+  // C5: any ceiling this first reading crossed (a referral, an out-of-field
+  // naming, a certainty handoff). Suppresses the held-lightly invitation
+  // after the Charge; a referral stands alone. welfare_crisis never reaches
+  // this state at all (intercepted below before firstReading is set).
+  const [firstReadingCeiling, setFirstReadingCeiling] = useState<string | null>(null);
   // Depth-stage proposals (migrations 020/021) awaiting the seeker's own
   // affirmation -- see StageUpOffer.tsx. Set alongside firstReading, same
   // lifecycle as firstReadingArchetype above.
@@ -745,6 +750,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
       } else if (!firstReading && !isClarifyingQuestion) {
         if (segmentsRef.current > 0) setFinalSeekerReply(userText);
         setFirstReading(elderText);
+        setFirstReadingCeiling(typeof data.ceilingCategory === 'string' ? data.ceilingCategory : null);
         setFirstReadingProvenance(data._provenance ?? null);
         setFirstReadingArchetype(typeof data.archetypeName === 'string' ? data.archetypeName : null);
         setPendingStageUps(Array.isArray(data.pendingStageUps) ? data.pendingStageUps : []);
@@ -950,8 +956,9 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 text={firstReading}
                 lineageKey={lineage}
                 archetypeName={firstReadingArchetype}
+                showHeldLightly={!firstReadingCeiling}
                 signedIn={!!signedIn}
-                onAskAgain={() => { setFirstReading(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
+                onAskAgain={() => { setFirstReading(null); setFirstReadingCeiling(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
                 soundEnabled={soundEnabled}
                 hasMythStatement={hasMythStatement}
                 onSettled={() => markSettled('first')}

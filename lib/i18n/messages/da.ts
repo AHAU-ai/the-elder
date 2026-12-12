@@ -264,6 +264,7 @@ export const da: Messages = {
   'council.return': "Tilbage til tærsklen",
 
   'reading.closing_default': "Ilden har modtaget det, du bragte. Bær med dig det, den gav tilbage.",
+  'reading.held_lightly': "Hold det let: en linse, ikke en dom. Hvis du vil, tag én lille ting med ind i i morgen.",
   'reading.region': "Læsningen",
   'reading.reveal_now': "Vis hele læsningen nu",
   'reading.own_pace': "Læs i dit eget tempo",

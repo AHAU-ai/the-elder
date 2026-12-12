@@ -265,6 +265,7 @@ export const zh: Messages = {
   'council.return': "回到门槛",
 
   'reading.closing_default': "火已接下你带来的东西。带上它还给你的吧。",
+  'reading.held_lightly': "请轻轻持有它：一面透镜，而非裁决。如果你愿意，带一小片它走进明天。",
   'reading.region': "解读",
   'reading.reveal_now': "立即显示完整解读",
   'reading.own_pace': "按你自己的节奏阅读",
