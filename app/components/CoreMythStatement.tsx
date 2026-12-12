@@ -149,8 +149,11 @@ export default function CoreMythStatement() {
         <div>
           {current && (
             <div style={{ maxWidth: 520, margin: '0 auto 20px', textAlign: 'left', background: 'rgba(8,6,4,0.6)', border: '1px solid rgba(212,168,67,0.18)', padding: '22px 26px' }}>
-              <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: C.gold, textTransform: 'uppercase', opacity: 0.8, marginBottom: 12 }}>
+              <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: C.gold, textTransform: 'uppercase', opacity: 0.8, marginBottom: 6 }}>
                 {t('cms.title')}
+              </div>
+              <div style={{ fontSize: '0.66rem', color: C.smoke, fontStyle: 'italic', opacity: 0.7, marginBottom: 12 }}>
+                {t('cms.plain')}
               </div>
               <div style={{ fontStyle: 'italic', color: C.bone, fontSize: '0.98rem', lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>
                 {current.bodyText}

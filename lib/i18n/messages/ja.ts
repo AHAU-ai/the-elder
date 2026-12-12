@@ -451,6 +451,7 @@ export const ja: Messages = {
   'cms.err_conflict': "書いている間に何かが変わりました — もう一度お試しください。",
   'cms.err_hold': "物語を保てませんでした。しばらくしてからもう一度お試しください。",
   'cms.title': "あなたの中核神話の宣言",
+  'cms.plain': "あなたの神話をあなたの言葉で",
   'cms.revise': "中核神話の宣言を書き直す",
   'cms.write_when': "準備ができたら、中核神話の宣言を書く",
   'cms.three_yours': "三つのことがあなたのものになりました。",
@@ -476,6 +477,7 @@ export const ja: Messages = {
   'tree.anon': "樹は、敷居から、そして火と火のあいだに携えてきたものから育ちます。サインインして「なる」の一文を保存するか、糸に戻れば、その葉と根が現れます。",
   'tree.empty': "まだ根も葉もついていません。敷居の手紙から一文を保存するか、名づけた糸へ戻れば、樹は育ちます。",
   'tree.title': "あなたの樹",
+  'tree.plain': "あなたの保存したものが根づく",
   'tree.depth_one': "この糸は{count}回のリーディングの深さ",
   'tree.depth_other': "この糸は{count}回のリーディングの深さ",
   'tree.no_thread': "まだ開いている糸はありません",
@@ -528,6 +530,7 @@ export const ja: Messages = {
 
   'common.turn_back': "引き返す",
   'letter.title': "敷居の手紙",
+  'letter.plain': "火があなたに渡すもの",
   'letter.keep_gift': "この贈り物を保存する",
   'letter.return': "火へ戻る",
   'letter.return_aria': "敷居から戻る",

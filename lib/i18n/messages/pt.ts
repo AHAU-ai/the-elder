@@ -450,6 +450,7 @@ export const pt: Messages = {
   'cms.err_conflict': "Algo mudou enquanto você escrevia — tente novamente.",
   'cms.err_hold': "A história não se sustentou. Tente novamente em breve.",
   'cms.title': "Sua Declaração do Mito Central",
+  'cms.plain': "Seu mito nas suas palavras",
   'cms.revise': "revisar sua Declaração do Mito Central",
   'cms.write_when': "escreva sua Declaração do Mito Central quando estiver pronto",
   'cms.three_yours': "Três coisas se tornaram suas.",
@@ -475,6 +476,7 @@ export const pt: Messages = {
   'tree.anon': "A árvore cresce do que você trouxe do limiar e entre fogos. Entre na conta, guarde uma frase de Tornar-se ou volte a um fio, e as folhas e raízes aparecerão.",
   'tree.empty': "Nada criou raiz nem folha ainda. Guarde uma frase de uma Carta do Limiar, ou volte a um fio que você nomeou, e a árvore crescerá.",
   'tree.title': "sua árvore",
+  'tree.plain': "O que você guarda, criando raiz",
   'tree.depth_one': "{count} leitura de profundidade neste fio",
   'tree.depth_other': "{count} leituras de profundidade neste fio",
   'tree.no_thread': "nenhum fio aberto ainda",
@@ -527,6 +529,7 @@ export const pt: Messages = {
 
   'common.turn_back': "Voltar atrás",
   'letter.title': "A Carta do Limiar",
+  'letter.plain': "O que o fogo lhe dá",
   'letter.keep_gift': "Guardar este dom",
   'letter.return': "voltar ao fogo",
   'letter.return_aria': "Voltar do limiar",

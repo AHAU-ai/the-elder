@@ -453,6 +453,7 @@ export const ko: Messages = {
   'cms.err_conflict': "쓰는 사이에 무언가가 바뀌었습니다 — 다시 시도해 주세요.",
   'cms.err_hold': "이야기가 붙들리지 않았습니다. 잠시 후 다시 시도해 주세요.",
   'cms.title': "당신의 핵심 신화 선언문",
+  'cms.plain': "당신의 신화, 당신의 말로",
   'cms.revise': "핵심 신화 선언문 고쳐 쓰기",
   'cms.write_when': "준비가 되면 핵심 신화 선언문을 써 보세요",
   'cms.three_yours': "세 가지가 당신의 것이 되었습니다.",
@@ -478,6 +479,7 @@ export const ko: Messages = {
   'tree.anon': "나무는 당신이 문턱에서, 그리고 불과 불 사이에서 가져온 것으로 자랍니다. 로그인하거나, 되어감의 문장을 보관하거나, 실로 돌아오면 잎과 뿌리가 나타납니다.",
   'tree.empty': "아직 뿌리도 잎도 내리지 않았습니다. 문턱의 편지에서 한 문장을 보관하거나, 이름 붙인 실로 돌아오면 나무가 자랍니다.",
   'tree.title': "당신의 나무",
+  'tree.plain': "당신이 보관한 것이 뿌리내립니다",
   'tree.depth_one': "이 실은 리딩 {count}회 깊이",
   'tree.depth_other': "이 실은 리딩 {count}회 깊이",
   'tree.no_thread': "아직 열린 실이 없습니다",
@@ -530,6 +532,7 @@ export const ko: Messages = {
 
   'common.turn_back': "돌아서기",
   'letter.title': "문턱의 편지",
+  'letter.plain': "불이 당신에게 주는 것",
   'letter.keep_gift': "이 선물 보관하기",
   'letter.return': "불로 돌아가기",
   'letter.return_aria': "문턱에서 돌아오기",

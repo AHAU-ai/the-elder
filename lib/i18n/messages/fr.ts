@@ -450,6 +450,7 @@ export const fr: Messages = {
   'cms.err_conflict': "Quelque chose a changé pendant que vous écriviez — réessayez.",
   'cms.err_hold': "L’histoire n’a pas tenu. Réessayez dans un instant.",
   'cms.title': "Votre Énoncé du Mythe Central",
+  'cms.plain': "Votre mythe en vos mots",
   'cms.revise': "réviser votre Énoncé du Mythe Central",
   'cms.write_when': "écrire votre Énoncé du Mythe Central, quand vous serez prêt",
   'cms.three_yours': "Trois choses sont devenues vôtres.",
@@ -475,6 +476,7 @@ export const fr: Messages = {
   'tree.anon': "L’arbre pousse de ce que vous avez rapporté du seuil et d’un feu à l’autre. Connectez-vous, conservez une phrase de Devenir, ou revenez à un fil, et ses feuilles et ses racines apparaîtront.",
   'tree.empty': "Rien n’a encore pris racine ni feuille. Conservez une phrase d’une Lettre du Seuil, ou revenez à un fil que vous avez nommé, et l’arbre poussera.",
   'tree.title': "votre arbre",
+  'tree.plain': "Ce que vous gardez prend racine",
   'tree.depth_one': "{count} lecture de profondeur dans ce fil",
   'tree.depth_other': "{count} lectures de profondeur dans ce fil",
   'tree.no_thread': "aucun fil ouvert pour l’instant",
@@ -527,6 +529,7 @@ export const fr: Messages = {
 
   'common.turn_back': "Revenir en arrière",
   'letter.title': "La Lettre du Seuil",
+  'letter.plain': "Ce que le feu vous donne",
   'letter.keep_gift': "Conserver ce don",
   'letter.return': "retour au feu",
   'letter.return_aria': "Revenir du seuil",

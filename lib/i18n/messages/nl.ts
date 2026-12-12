@@ -450,6 +450,7 @@ export const nl: Messages = {
   'cms.err_conflict': "Er veranderde iets terwijl je schreef — probeer het opnieuw.",
   'cms.err_hold': "Het verhaal hield niet. Probeer het straks opnieuw.",
   'cms.title': "Jouw kernmythe-verklaring",
+  'cms.plain': "Jouw mythe in jouw woorden",
   'cms.revise': "je kernmythe-verklaring herzien",
   'cms.write_when': "schrijf je kernmythe-verklaring, wanneer je er klaar voor bent",
   'cms.three_yours': "Drie dingen zijn van jou geworden.",
@@ -475,6 +476,7 @@ export const nl: Messages = {
   'tree.anon': "De boom groeit uit wat je van de drempel en tussen vuren hebt meegedragen. Log in, bewaar een Worden-zin, of keer terug naar een draad, en zijn bladeren en wortels verschijnen.",
   'tree.empty': "Er heeft nog niets wortel of blad geschoten. Bewaar een zin uit een Drempelbrief, of keer terug naar een draad die je hebt benoemd, en de boom zal groeien.",
   'tree.title': "jouw boom",
+  'tree.plain': "Wat je bewaart schiet wortel",
   'tree.depth_one': "{count} lezing diep in deze draad",
   'tree.depth_other': "{count} lezingen diep in deze draad",
   'tree.no_thread': "nog geen draad open",
@@ -527,6 +529,7 @@ export const nl: Messages = {
 
   'common.turn_back': "Omkeren",
   'letter.title': "De Drempelbrief",
+  'letter.plain': "Wat het vuur je geeft",
   'letter.keep_gift': "Deze gave bewaren",
   'letter.return': "terug naar het vuur",
   'letter.return_aria': "Terugkeren van de drempel",

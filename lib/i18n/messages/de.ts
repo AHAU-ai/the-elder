@@ -450,6 +450,7 @@ export const de: Messages = {
   'cms.err_conflict': "Während du geschrieben hast, hat sich etwas geändert — versuche es erneut.",
   'cms.err_hold': "Die Geschichte hielt nicht. Versuche es gleich noch einmal.",
   'cms.title': "Deine Kernmythos-Aussage",
+  'cms.plain': "Dein Mythos in deinen Worten",
   'cms.revise': "deine Kernmythos-Aussage überarbeiten",
   'cms.write_when': "schreibe deine Kernmythos-Aussage, wann immer du bereit bist",
   'cms.three_yours': "Drei Dinge sind deine geworden.",
@@ -475,6 +476,7 @@ export const de: Messages = {
   'tree.anon': "Der Baum wächst aus dem, was du von der Schwelle und zwischen Feuern mitgebracht hast. Melde dich an, bewahre einen Werdens-Satz oder kehre zu einem Faden zurück, und seine Blätter und Wurzeln erscheinen.",
   'tree.empty': "Noch hat nichts Wurzel oder Blatt gefasst. Bewahre einen Satz aus einem Schwellenbrief oder kehre zu einem Faden zurück, den du benannt hast, und der Baum wird wachsen.",
   'tree.title': "dein Baum",
+  'tree.plain': "Was du bewahrst, fasst Wurzel",
   'tree.depth_one': "{count} Deutung tief in diesem Faden",
   'tree.depth_other': "{count} Deutungen tief in diesem Faden",
   'tree.no_thread': "noch kein Faden offen",
@@ -527,6 +529,7 @@ export const de: Messages = {
 
   'common.turn_back': "Umkehren",
   'letter.title': "Der Schwellenbrief",
+  'letter.plain': "Was das Feuer dir gibt",
   'letter.keep_gift': "Diese Gabe bewahren",
   'letter.return': "zurück zum Feuer",
   'letter.return_aria': "Von der Schwelle zurückkehren",

@@ -908,8 +908,11 @@ export default function Threshold({ showReception = false, guestState = null }: 
           padding: '40px 20px',
         }}>
           <div style={{ maxWidth: 560, position: 'relative', zIndex: 1, textAlign: 'center' }}>
-            <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: '#d4a843', textTransform: 'uppercase', opacity: 0.7, marginBottom: 28 }}>
+            <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: '#d4a843', textTransform: 'uppercase', opacity: 0.7, marginBottom: 10 }}>
               {t('threshold.core_myth_label')}
+            </div>
+            <div style={{ fontSize: '0.68rem', color: '#a8916f', fontStyle: 'italic', opacity: 0.75, marginBottom: 28 }}>
+              {t('cms.plain')}
             </div>
             {currentMythStatement && (
               <div style={{ fontStyle: 'italic', color: '#fdf6e8', fontSize: '1rem', lineHeight: 1.9, marginBottom: 44 }}>

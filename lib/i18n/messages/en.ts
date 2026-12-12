@@ -488,6 +488,7 @@ export const en = {
   'cms.err_conflict': 'Something changed while you were writing — try again.',
   'cms.err_hold': 'The story would not hold. Try again shortly.',
   'cms.title': 'Your Core Myth Statement',
+  'cms.plain': 'Your myth in your words',
   'cms.revise': 'revise your Core Myth Statement',
   'cms.write_when': 'write your Core Myth Statement, whenever you’re ready',
   'cms.three_yours': 'Three things have become yours.',
@@ -515,6 +516,7 @@ export const en = {
   'tree.anon': 'The tree is grown from what you have carried from the threshold and between fires. Sign in, keep a Becoming sentence, or return to a thread, and its leaves and roots will appear.',
   'tree.empty': 'Nothing has taken root or leaf yet. Keep a sentence from a Threshold Letter, or return to a thread you have named, and the tree will grow.',
   'tree.title': 'your tree',
+  'tree.plain': 'What you keep, taking root',
   'tree.depth_one': '{count} reading deep in this thread',
   'tree.depth_other': '{count} readings deep in this thread',
   'tree.no_thread': 'no thread open yet',
@@ -569,6 +571,7 @@ export const en = {
   // ── Letters, banked fire, sound ───────────────────────────────────
   'common.turn_back': 'Turn back',
   'letter.title': 'The Threshold Letter',
+  'letter.plain': 'What the fire gives you',
   'letter.keep_gift': 'Keep This Gift',
   'letter.return': 'return to the fire',
   'letter.return_aria': 'Return from the threshold',

@@ -450,6 +450,7 @@ export const da: Messages = {
   'cms.err_conflict': "Noget ændrede sig, mens du skrev — prøv igen.",
   'cms.err_hold': "Historien holdt ikke. Prøv igen om lidt.",
   'cms.title': "Din kernemyte-erklæring",
+  'cms.plain': "Din myte i dine ord",
   'cms.revise': "revider din kernemyte-erklæring",
   'cms.write_when': "skriv din kernemyte-erklæring, når du er klar",
   'cms.three_yours': "Tre ting er blevet dine.",
@@ -475,6 +476,7 @@ export const da: Messages = {
   'tree.anon': "Træet vokser af det, du har båret med dig fra tærsklen og mellem ilde. Log ind, gem en Blivelses-sætning, eller vend tilbage til en tråd, og dets blade og rødder vil vise sig.",
   'tree.empty': "Intet har endnu slået rod eller sat blad. Gem en sætning fra et Tærskelbrev, eller vend tilbage til en tråd, du har nævnt, og træet vil vokse.",
   'tree.title': "dit træ",
+  'tree.plain': "Det, du gemmer, slår rod",
   'tree.depth_one': "{count} læsning dyb i denne tråd",
   'tree.depth_other': "{count} læsninger dyb i denne tråd",
   'tree.no_thread': "ingen tråd åben endnu",
@@ -527,6 +529,7 @@ export const da: Messages = {
 
   'common.turn_back': "Vend om",
   'letter.title': "Tærskelbrevet",
+  'letter.plain': "Det, ilden giver dig",
   'letter.keep_gift': "Gem denne gave",
   'letter.return': "tilbage til ilden",
   'letter.return_aria': "Vend tilbage fra tærsklen",

@@ -451,6 +451,7 @@ export const zh: Messages = {
   'cms.err_conflict': "你书写时有些东西变了——请再试一次。",
   'cms.err_hold': "这个故事没有留住。请稍后再试。",
   'cms.title': "你的核心神话陈述",
+  'cms.plain': "你的神话，用你的话",
   'cms.revise': "修订你的核心神话陈述",
   'cms.write_when': "写下你的核心神话陈述，等你准备好的时候",
   'cms.three_yours': "有三样东西已经成为你的。",
@@ -476,6 +477,7 @@ export const zh: Messages = {
   'tree.anon': "这棵树生长于你从门槛、以及在火与火之间所带来的东西。登录、保留一句“成为”的句子，或回到某根线，它的叶与根就会出现。",
   'tree.empty': "还没有什么扎根或长叶。保留一封门槛之信里的一句话，或回到你命名过的某根线，这棵树就会生长。",
   'tree.title': "你的树",
+  'tree.plain': "你珍藏的事物正在扎根",
   'tree.depth_one': "这根线已深入{count}次解读",
   'tree.depth_other': "这根线已深入{count}次解读",
   'tree.no_thread': "尚未开启任何线",
@@ -528,6 +530,7 @@ export const zh: Messages = {
 
   'common.turn_back': "折返",
   'letter.title': "门槛之信",
+  'letter.plain': "火焰赠予你的",
   'letter.keep_gift': "保留这份礼物",
   'letter.return': "回到火边",
   'letter.return_aria': "从门槛返回",

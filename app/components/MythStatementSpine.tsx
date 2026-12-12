@@ -71,8 +71,11 @@ export default function MythStatementSpine() {
 
   return (
     <div style={{ marginBottom: 44 }}>
-      <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: C.gold, textTransform: 'uppercase', opacity: 0.85, marginBottom: 16 }}>
+      <div style={{ fontSize: '0.56rem', letterSpacing: '0.28em', color: C.gold, textTransform: 'uppercase', opacity: 0.85, marginBottom: 6 }}>
         {t('spine.title')}
+      </div>
+      <div style={{ fontSize: '0.66rem', color: C.smoke, fontStyle: 'italic', opacity: 0.7, marginBottom: 16 }}>
+        {t('cms.plain')}
       </div>
 
       <div style={{

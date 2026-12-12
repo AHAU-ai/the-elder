@@ -199,6 +199,9 @@ export default function TreeState() {
             <div style={{ fontSize: 13, color: C.smoke, marginBottom: 6, fontStyle: 'italic' }}>
               {t('tree.title')}
             </div>
+            <div style={{ fontSize: 11, color: C.dim, marginBottom: 6, fontStyle: 'italic', opacity: 0.75 }}>
+              {t('tree.plain')}
+            </div>
             <div style={{ fontSize: 13, color: C.dim, marginBottom: 32 }}>
               {state.data.chainDepth > 0
                 ? tp('tree.depth', state.data.chainDepth)

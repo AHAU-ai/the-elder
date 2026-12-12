@@ -196,9 +196,20 @@ export default function ThresholdLetter({ voiceKey, archetypeName = null, signed
           textTransform: 'uppercase',
           opacity: beat > 0 ? 0.55 : 0,
           transition: 'opacity 1.4s ease',
-          marginBottom: 36,
+          marginBottom: 10,
         }}>
           {t('letter.title')}
+        </div>
+        <div style={{
+          fontFamily: "'Inter', Arial, sans-serif",
+          fontSize: '0.68rem',
+          color: C.smoke,
+          fontStyle: 'italic',
+          opacity: beat > 0 ? 0.4 : 0,
+          transition: 'opacity 1.4s ease',
+          marginBottom: 36,
+        }}>
+          {t('letter.plain')}
         </div>
 
         <Line visible={beat >= 1} text={content.volatilizationPhrase} style={{ color: C.ash, fontSize: '0.98rem' }} />

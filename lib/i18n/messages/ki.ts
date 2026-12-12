@@ -457,6 +457,7 @@ export const ki: Messages = {
   'cms.err_conflict': "Algo cambió mientras escribías — inténtalo de nuevo.",
   'cms.err_hold': "La historia no se sostuvo. Inténtalo de nuevo en breve.",
   'cms.title': "Tu Declaración del Mito Central",
+  'cms.plain': "Tu mito en tus palabras",
   'cms.revise': "revisar tu Declaración del Mito Central",
   'cms.write_when': "escribe tu Declaración del Mito Central cuando estés listo",
   'cms.three_yours': "Tres cosas se han hecho tuyas.",
@@ -482,6 +483,7 @@ export const ki: Messages = {
   'tree.anon': "El árbol crece de lo que has traído del umbral y entre fuegos. Inicia sesión, guarda una frase de Devenir o vuelve a un hilo, y aparecerán sus hojas y raíces.",
   'tree.empty': "Nada ha echado raíz ni hoja todavía. Guarda una frase de una Carta del Umbral, o vuelve a un hilo que hayas nombrado, y el árbol crecerá.",
   'tree.title': "tu árbol",
+  'tree.plain': "Lo que guardas, echando raíz",
   'tree.depth_one': "{count} lectura de profundidad en este hilo",
   'tree.depth_other': "{count} lecturas de profundidad en este hilo",
   'tree.no_thread': "aún no hay hilo abierto",
@@ -534,6 +536,7 @@ export const ki: Messages = {
 
   'common.turn_back': "Volver atrás",
   'letter.title': "La Carta del Umbral",
+  'letter.plain': "Lo que el fuego te da",
   'letter.keep_gift': "Guardar este don",
   'letter.return': "volver al fuego",
   'letter.return_aria': "Volver del umbral",
