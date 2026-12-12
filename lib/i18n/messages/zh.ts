@@ -263,6 +263,8 @@ export const zh: Messages = {
   'council.hide_deeper': "隐藏更深的路径",
   'council.show_deeper': "更深的路径：神话 · 原型",
   'council.return': "回到门槛",
+  'council.layer_thread': "线",
+  'council.layer_turn': "转折",
 
   'reading.closing_default': "火已接下你带来的东西。带上它还给你的吧。",
   'reading.region': "解读",

@@ -265,6 +265,8 @@ export const ko: Messages = {
   'council.hide_deeper': "더 깊은 길 숨기기",
   'council.show_deeper': "더 깊은 길: 신화 · 원형",
   'council.return': "문턱으로 돌아가기",
+  'council.layer_thread': "실",
+  'council.layer_turn': "돌림",
 
   'reading.closing_default': "불이 당신이 가져온 것을 받았습니다. 불이 돌려준 것을 지니고 가세요.",
   'reading.region': "리딩",

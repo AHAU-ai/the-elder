@@ -293,6 +293,8 @@ export const en = {
   'council.hide_deeper': 'Hide deeper paths',
   'council.show_deeper': 'Deeper paths: Mythology · Archetypes',
   'council.return': 'Return to the Threshold',
+  'council.layer_thread': 'The thread',
+  'council.layer_turn': 'The turn',
 
   // ── Reading components ────────────────────────────────────────────
   'reading.closing_default': 'The fire has received what you brought. Carry what it returned.',

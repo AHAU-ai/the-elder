@@ -262,6 +262,8 @@ export const da: Messages = {
   'council.hide_deeper': "Skjul dybere stier",
   'council.show_deeper': "Dybere stier: Mytologi · Arketyper",
   'council.return': "Tilbage til tærsklen",
+  'council.layer_thread': "Tråden",
+  'council.layer_turn': "Vendingen",
 
   'reading.closing_default': "Ilden har modtaget det, du bragte. Bær med dig det, den gav tilbage.",
   'reading.region': "Læsningen",

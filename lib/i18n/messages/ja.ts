@@ -263,6 +263,8 @@ export const ja: Messages = {
   'council.hide_deeper': "より深い道を隠す",
   'council.show_deeper': "より深い道：神話 · 原型",
   'council.return': "敷居へ戻る",
+  'council.layer_thread': "糸",
+  'council.layer_turn': "転機",
 
   'reading.closing_default': "火はあなたの持ってきたものを受け取りました。火が返したものを携えて行きなさい。",
   'reading.region': "リーディング",

@@ -262,6 +262,8 @@ export const fr: Messages = {
   'council.hide_deeper': "Masquer les voies plus profondes",
   'council.show_deeper': "Voies plus profondes : Mythologie · Archétypes",
   'council.return': "Retourner au Seuil",
+  'council.layer_thread': "Le fil",
+  'council.layer_turn': "Le tournant",
 
   'reading.closing_default': "Le feu a reçu ce que vous avez apporté. Emportez ce qu’il vous a rendu.",
   'reading.region': "La lecture",

@@ -262,6 +262,8 @@ export const de: Messages = {
   'council.hide_deeper': "Tiefere Pfade ausblenden",
   'council.show_deeper': "Tiefere Pfade: Mythologie · Archetypen",
   'council.return': "Zurück zur Schwelle",
+  'council.layer_thread': "Der Faden",
+  'council.layer_turn': "Die Wende",
 
   'reading.closing_default': "Das Feuer hat empfangen, was du gebracht hast. Trage, was es dir zurückgab.",
   'reading.region': "Die Deutung",

@@ -628,6 +628,11 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   const [shakeKey, setShakeKey] = useState(0);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [cardOpen,   setCardOpen]   = useState(false);
+  // C1: which optional post-reading layer is open (thread = marker/stage/
+  // tree, turn = practice). null = the tale stands alone. turnPresent is
+  // reported up by CarryOffer so the Turn toggle never opens an empty layer.
+  const [openLayer, setOpenLayer] = useState<null | 'thread' | 'turn'>(null);
+  const [turnPresent, setTurnPresent] = useState(false);
   // Placeholder cast: never rendered as-is -- cardOpen only flips true
   // right after setCardLine receives a real pullQuote() result below.
   const [cardLine,   setCardLine]   = useState<CardQuote>('' as CardQuote);
@@ -951,7 +956,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 lineageKey={lineage}
                 archetypeName={firstReadingArchetype}
                 signedIn={!!signedIn}
-                onAskAgain={() => { setFirstReading(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
+                onAskAgain={() => { setFirstReading(null); setOpenLayer(null); setFirstReadingProvenance(null); setFirstReadingArchetype(null); setPendingStageUps([]); setHistory([]); setFollowMode(null); setReadingSegments([]); setFirstReadingOffer(null); setFirstReadingHeld(false); setActiveOfferId(null); setSettled({}); setFinalSeekerReply(''); setKeptLetterId(null); segmentsRef.current = 0; figureRef.current = null; setTimeout(() => inputRef.current?.focus(), 100); }}
                 soundEnabled={soundEnabled}
                 hasMythStatement={hasMythStatement}
                 onSettled={() => markSettled('first')}
@@ -1013,16 +1018,49 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
                 sessionId={typeof crypto !== 'undefined' ? crypto.randomUUID() : String(Date.now())}
                 lineage={lineage}
               />
-              {signedIn && visitId && <MarkerOffer visitId={visitId} />}
-              {signedIn && visitId && <CarryOffer visitId={visitId} />}
-              {signedIn && pendingStageUps.length > 0 && (
-                <StageUpOffer pendingStageUps={pendingStageUps} visitId={visitId} />
+              {/* C1 layered reading: the tale stands alone by default.
+                  Thread (marker, stage, tree) and Turn (practice) open on
+                  demand below; nothing is added to the reading text itself
+                  and no layer fires a request that did not already fire
+                  before the layers existed. Components stay mounted while
+                  their layer is closed so their own loading and pacing are
+                  unchanged; a closed layer is display:none only. */}
+              {signedIn && (
+                <div style={{ display: 'flex', gap: 22, justifyContent: 'center', marginTop: 20 }}>
+                  <button type="button" aria-expanded={openLayer === 'thread'} onClick={() => setOpenLayer(l => l === 'thread' ? null : 'thread')} style={{
+                    background: 'transparent', border: 'none', color: openLayer === 'thread' ? C.paleGold : C.smoke,
+                    fontFamily: "'Gentium Plus',Georgia,serif", fontSize: '0.6rem', letterSpacing: '0.22em',
+                    textTransform: 'uppercase', textDecoration: 'underline', textUnderlineOffset: 3,
+                    cursor: 'pointer', padding: '8px 4px', minHeight: 36, opacity: 0.85,
+                  }}>
+                    {t('council.layer_thread')}
+                  </button>
+                  {turnPresent && (
+                    <button type="button" aria-expanded={openLayer === 'turn'} onClick={() => setOpenLayer(l => l === 'turn' ? null : 'turn')} style={{
+                      background: 'transparent', border: 'none', color: openLayer === 'turn' ? C.paleGold : C.smoke,
+                      fontFamily: "'Gentium Plus',Georgia,serif", fontSize: '0.6rem', letterSpacing: '0.22em',
+                      textTransform: 'uppercase', textDecoration: 'underline', textUnderlineOffset: 3,
+                      cursor: 'pointer', padding: '8px 4px', minHeight: 36, opacity: 0.85,
+                    }}>
+                      {t('council.layer_turn')}
+                    </button>
+                  )}
+                </div>
               )}
-              {/* cardMarker defaults to 'pattern' before the seeker has ever
-                  opened the card this reading -- only pass it once cardOpen
-                  is true (set by onKeepAsCard above), otherwise TreeTeaser
-                  could falsely claim recurrence on the unrelated default. */}
-              {signedIn && <TreeTeaser accent={accent} currentMarker={cardOpen ? cardMarker : null} />}
+              <div style={openLayer === 'thread' ? undefined : { display: 'none' }}>
+                {signedIn && visitId && <MarkerOffer visitId={visitId} />}
+                {signedIn && pendingStageUps.length > 0 && (
+                  <StageUpOffer pendingStageUps={pendingStageUps} visitId={visitId} />
+                )}
+                {/* cardMarker defaults to 'pattern' before the seeker has ever
+                    opened the card this reading -- only pass it once cardOpen
+                    is true (set by onKeepAsCard above), otherwise TreeTeaser
+                    could falsely claim recurrence on the unrelated default. */}
+                {signedIn && <TreeTeaser accent={accent} currentMarker={cardOpen ? cardMarker : null} />}
+              </div>
+              <div style={openLayer === 'turn' ? undefined : { display: 'none' }}>
+                {signedIn && visitId && <CarryOffer visitId={visitId} onPresenceChange={setTurnPresent} />}
+              </div>
               {!signedIn && !priorMythContext && <SaveMythPrompt accent={accent} />}
             </div>
           )}

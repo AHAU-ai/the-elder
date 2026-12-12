@@ -269,6 +269,8 @@ export const ki: Messages = {
   'council.hide_deeper': "Ocultar caminos más profundos",
   'council.show_deeper': "Caminos más profundos: Mitología · Arquetipos",
   'council.return': "Volver al Umbral",
+  'council.layer_thread': "El hilo",
+  'council.layer_turn': "El giro",
 
   'reading.closing_default': "El fuego ha recibido lo que trajiste. Lleva contigo lo que te devolvió.",
   'reading.region': "La lectura",

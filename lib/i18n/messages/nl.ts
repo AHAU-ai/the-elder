@@ -262,6 +262,8 @@ export const nl: Messages = {
   'council.hide_deeper': "Diepere paden verbergen",
   'council.show_deeper': "Diepere paden: Mythologie · Archetypen",
   'council.return': "Terug naar de Drempel",
+  'council.layer_thread': "De draad",
+  'council.layer_turn': "De wending",
 
   'reading.closing_default': "Het vuur heeft ontvangen wat je meebracht. Draag mee wat het teruggaf.",
   'reading.region': "De lezing",

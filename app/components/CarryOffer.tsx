@@ -17,7 +17,7 @@ const FONT = "'IM Fell English', 'Palatino Linotype', Georgia, serif";
 const TEXT = "rgba(230, 200, 150, 0.86)";
 const MUTED = "rgba(210, 185, 140, 0.78)";
 
-export default function CarryOffer({ visitId }: { visitId: string }) {
+export default function CarryOffer({ visitId, onPresenceChange }: { visitId: string; onPresenceChange?: (present: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>("hidden");
   const [visible, setVisible] = useState(false);
   const [practice, setPractice] = useState<CarryPracticeKey | null>(null);
@@ -25,6 +25,13 @@ export default function CarryOffer({ visitId }: { visitId: string }) {
   const [busy, setBusy] = useState(false);
   const firstRadio = useRef<HTMLInputElement | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
+
+  // C1: report whether there is a real practice/line to carry, so the
+  // layered-reading "turn" layer is only offered when it has content --
+  // never an empty layer. Presence = the opener is showing, open, or done.
+  useEffect(() => {
+    onPresenceChange?.(phase === "closed" || phase === "open" || phase === "done");
+  }, [phase, onPresenceChange]);
 
   useEffect(() => {
     let cancelled = false;
