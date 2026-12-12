@@ -257,6 +257,8 @@ export const pt: Messages = {
   'council.seeker_speaks': "O Buscador fala",
   'council.elder_answers': "O Elder responde",
   'council.new_divination': "Começar uma nova adivinhação",
+  'council.second_telling': "Ouvir em outra linhagem",
+  'council.second_telling_note': "Um novo relato, contado como qualquer leitura.",
   'council.tab_mythology': "Mitologia",
   'council.tab_archetypes': "Arquétipos",
   'council.hide_deeper': "Ocultar caminhos mais profundos",

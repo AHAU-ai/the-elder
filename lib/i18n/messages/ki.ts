@@ -264,6 +264,8 @@ export const ki: Messages = {
   'council.seeker_speaks': "El Buscador habla",
   'council.elder_answers': "El Elder responde",
   'council.new_divination': "Comenzar una nueva adivinación",
+  'council.second_telling': "Escucharlo en otro linaje",
+  'council.second_telling_note': "Un relato nuevo, contado como cualquier lectura.",
   'council.tab_mythology': "Mitología",
   'council.tab_archetypes': "Arquetipos",
   'council.hide_deeper': "Ocultar caminos más profundos",

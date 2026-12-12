@@ -260,6 +260,8 @@ export const ko: Messages = {
   'council.seeker_speaks': "구하는 자가 말합니다",
   'council.elder_answers': "Elder가 답합니다",
   'council.new_divination': "새 점괘 시작하기",
+  'council.second_telling': "다른 계보로 듣기",
+  'council.second_telling_note': "새로운 이야기이며, 다른 리딩과 같이 횟수에 포함됩니다.",
   'council.tab_mythology': "신화",
   'council.tab_archetypes': "원형",
   'council.hide_deeper': "더 깊은 길 숨기기",

@@ -288,6 +288,8 @@ export const en = {
   'council.seeker_speaks': 'The Seeker speaks',
   'council.elder_answers': 'The Elder answers',
   'council.new_divination': 'Begin a New Divination',
+  'council.second_telling': 'Hear it in another lineage',
+  'council.second_telling_note': 'A new telling, counted like any reading.',
   'council.tab_mythology': 'Mythology',
   'council.tab_archetypes': 'Archetypes',
   'council.hide_deeper': 'Hide deeper paths',

@@ -363,6 +363,11 @@ export default function Threshold({ showReception = false, guestState = null }: 
   const [shakeKey,     setShakeKey]     = useState(0);
   const [lineage,      setLineage]      = useState<LineageKey>('default');
   const [thresholdQ,   setThresholdQ]   = useState<string | null>(null);
+  // C4: the inquiry a second telling carries into the next lineage's fresh
+  // council session. Set when the seeker taps "hear it in another lineage",
+  // consumed as the new session's prefilled (never auto-submitted) input,
+  // then cleared so no later session inherits it.
+  const [secondTellingInquiry, setSecondTellingInquiry] = useState<string | null>(null);
   const [remaining,    setRemaining]    = useState<number | null>(null);
   const [readyToRead,  setReadyToRead]  = useState<boolean>(false);
   // Beat-2 probing-instrument turn index (lib/beat2Instrument.ts). Inert for
@@ -503,6 +508,14 @@ export default function Threshold({ showReception = false, guestState = null }: 
       })
       .catch(() => {});
   }, []);
+
+  // C4: once the fresh council session has mounted with the carried
+  // inquiry as its initial input, clear the handoff so no later session
+  // inherits it. CouncilTab consumed it in its useState initializer on
+  // mount; clearing here does not remount it.
+  useEffect(() => {
+    if (phase === 'council' && secondTellingInquiry) setSecondTellingInquiry(null);
+  }, [phase, secondTellingInquiry]);
 
   // Chol Q'ij personal day-sign nudge — entirely client-side, only fires for
   // seekers who already gave a birth date for readings. Honest, not engineered.
@@ -846,6 +859,19 @@ export default function Threshold({ showReception = false, guestState = null }: 
             hasMythStatement={!!currentMythStatement}
             figureContinue={figureContinue}
             isNewSeeker={!currentMythStatement && !savedMyths.some(m => m.lineageKey === lineage)}
+            initialInquiry={secondTellingInquiry ?? undefined}
+            onSecondTelling={(inquiry) => {
+              // C4: back to the wheel with only the inquiry. The session
+              // that just told it unmounts here, so the next lineage's
+              // telling starts with an empty history and no prior context
+              // -- a separate reading by construction, never a blend.
+              setSecondTellingInquiry(inquiry || null);
+              setFigureContinue(false);
+              setPriorMythContext('');
+              setContinuingMyth(null);
+              setCouncilPulse(0);
+              setPhase('lineage-select');
+            }}
           />
         </Suspense>
         </PhaseFade>

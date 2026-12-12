@@ -257,6 +257,8 @@ export const nl: Messages = {
   'council.seeker_speaks': "De Zoeker spreekt",
   'council.elder_answers': "De Elder antwoordt",
   'council.new_divination': "Een nieuwe waarzegging beginnen",
+  'council.second_telling': "Hoor het in een andere lijn",
+  'council.second_telling_note': "Een nieuwe vertelling, geteld zoals elke lezing.",
   'council.tab_mythology': "Mythologie",
   'council.tab_archetypes': "Archetypen",
   'council.hide_deeper': "Diepere paden verbergen",

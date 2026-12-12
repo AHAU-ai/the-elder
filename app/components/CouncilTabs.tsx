@@ -550,7 +550,7 @@ const COUNCIL_QUESTION_KEYS: Array<[MessageKey, MessageKey]> = [
 ];
 type AskMode = 'own' | 'choose';
 
-function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean }) {
+function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false, onAsk, birthDate, hasMythStatement, figureContinue = false, isNewSeeker, initialInquiry, onSecondTelling }: { lineage: LineageKey; priorMythContext?: string; signedIn?: boolean; soundEnabled?: boolean; onAsk?: () => void; birthDate?: string; hasMythStatement?: boolean; figureContinue?: boolean; isNewSeeker?: boolean; initialInquiry?: string; onSecondTelling?: (inquiry: string) => void }) {
   const { t, tp, languageName } = useLanguage();
   const lin = useLocalizedLineages()[lineage];
   const COUNCIL_QUESTIONS: CouncilQuestion[] = COUNCIL_QUESTION_KEYS.map(([label, text]) => ({ label: t(label), text: t(text) }));
@@ -564,7 +564,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // server grafts the prior chain); 'question' is the original free-text
   // council follow-up. null = neither chosen yet (the two-button fork shows).
   const [followMode, setFollowMode] = useState<null | 'deepen' | 'question'>(null);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialInquiry ?? '');
   const [selectedQ, setSelectedQ] = useState<CouncilQuestion | null>(null);
   const [history, setHistory] = useState<Message[]>([]);
   const [firstReading, setFirstReading] = useState<string | null>(null);
@@ -1082,6 +1082,29 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         </div>
       )}
 
+      {/* C4: a second telling of the same inquiry in another lineage. The
+          control only walks back to the lineage wheel with the inquiry
+          carried -- it never starts a request. The seeker confirms in the
+          new session (the question lands prefilled, they press Consult),
+          so the spend is their action, disclosed by the note below, and the
+          new lineage's telling is a fresh session with nothing from this
+          one in it. Offered only when there is a real inquiry to carry. */}
+      {firstReading && !loading && onSecondTelling && history[0]?.content && (
+        <div style={{ textAlign: 'center', marginTop: 22 }}>
+          <button type="button" onClick={() => onSecondTelling(history[0].content)} style={{
+            background: 'transparent', border: 'none', color: C.smoke,
+            fontFamily: "'Gentium Plus',Georgia,serif", fontSize: '0.6rem', letterSpacing: '0.22em',
+            textTransform: 'uppercase', textDecoration: 'underline', textUnderlineOffset: 3,
+            cursor: 'pointer', padding: '8px 4px', minHeight: 36, opacity: 0.85,
+          }}>
+            {t('council.second_telling')}
+          </button>
+          <div style={{ fontFamily: "'Gentium Plus',Georgia,serif", fontStyle: 'italic', fontSize: '0.68rem', color: C.smoke, opacity: 0.6, marginTop: 4 }}>
+            {t('council.second_telling_note')}
+          </div>
+        </div>
+      )}
+
       {(askMode === 'own' || (firstReading && followMode)) && (
         <div key={shakeKey} style={{
           display: 'flex', gap: 8, marginBottom: askMode === 'own' && !firstReading ? 8 : 0,
@@ -1219,9 +1242,14 @@ interface CouncilTabsProps {
    *  plus this component's local per-tab `tabPulse` bumps) up to that
    *  single instance instead. See Threshold.tsx's council branch. */
   onPulseChange?: (pulse: number) => void;
+  /** C4: the inquiry a second telling should carry into the next lineage's
+   *  fresh council session (prefilled, never auto-submitted), and the
+   *  callback the council tab uses to hand that inquiry back up. */
+  initialInquiry?: string;
+  onSecondTelling?: (inquiry: string) => void;
 }
 
-export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange }: CouncilTabsProps) {
+export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange, initialInquiry, onSecondTelling }: CouncilTabsProps) {
   useElderPhase('council'); // a steady, low attention while seeker and Elder speak
   const [activeTab, setActiveTab] = useState<TabId>('council');
   const { t } = useLanguage();
@@ -1302,7 +1330,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
             switch gets a fresh entrance. */}
         {activeTab === 'mythology'  && <PhaseFade key="mythology"><MythologyTab  lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
         {activeTab === 'archetypes' && <PhaseFade key="archetypes"><ArchetypesTab lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
-        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} /></PhaseFade>}
+        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} initialInquiry={initialInquiry} onSecondTelling={onSecondTelling} /></PhaseFade>}
 
         {/* Advanced toggle */}
         <div style={{ textAlign: 'center', marginTop: 26 }}>

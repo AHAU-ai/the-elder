@@ -257,6 +257,8 @@ export const de: Messages = {
   'council.seeker_speaks': "Der Suchende spricht",
   'council.elder_answers': "Der Elder antwortet",
   'council.new_divination': "Eine neue Weissagung beginnen",
+  'council.second_telling': "In einer anderen Linie hören",
+  'council.second_telling_note': "Eine neue Erzählung, gezählt wie jede Deutung.",
   'council.tab_mythology': "Mythologie",
   'council.tab_archetypes': "Archetypen",
   'council.hide_deeper': "Tiefere Pfade ausblenden",

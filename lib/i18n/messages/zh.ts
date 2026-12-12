@@ -258,6 +258,8 @@ export const zh: Messages = {
   'council.seeker_speaks': "求索者言说",
   'council.elder_answers': "Elder 回答",
   'council.new_divination': "开始新的占卜",
+  'council.second_telling': "在另一个传承中聆听",
+  'council.second_telling_note': "这是一次新的讲述，与任何解读一样计入次数。",
   'council.tab_mythology': "神话",
   'council.tab_archetypes': "原型",
   'council.hide_deeper': "隐藏更深的路径",

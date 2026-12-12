@@ -258,6 +258,8 @@ export const ja: Messages = {
   'council.seeker_speaks': "探求者が語る",
   'council.elder_answers': "Elderが答える",
   'council.new_divination': "新しい占いを始める",
+  'council.second_telling': "別の系譜で聞く",
+  'council.second_telling_note': "新たな語りです。通常のリーディングと同じようにカウントされます。",
   'council.tab_mythology': "神話",
   'council.tab_archetypes': "原型",
   'council.hide_deeper': "より深い道を隠す",

@@ -257,6 +257,8 @@ export const da: Messages = {
   'council.seeker_speaks': "Den søgende taler",
   'council.elder_answers': "Eldren svarer",
   'council.new_divination': "Begynd en ny spådom",
+  'council.second_telling': "Hør det i en anden slægtslinje",
+  'council.second_telling_note': "En ny fortælling, talt som enhver læsning.",
   'council.tab_mythology': "Mytologi",
   'council.tab_archetypes': "Arketyper",
   'council.hide_deeper': "Skjul dybere stier",
