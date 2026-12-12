@@ -23,6 +23,9 @@
 # CouncilTabs.tsx into its own component specifically so it could be
 # covered here -- only the directive script was protected before.
 /app/components/CrisisNotice.tsx @AHAU-ai
+/app/components/CrisisHelpLink* @AHAU-ai
+/public/crisis-help.html         @AHAU-ai
+/app/api/divine/route.ts         @AHAU-ai
 
 # Voice authorization and consent — the files that say which voices are live
 # and what backs them. Edits here change what the instrument claims about

@@ -1,5 +1,6 @@
 'use client'
 
+import TraditionDisclosure from '@/app/components/TraditionDisclosure';
 import { useState } from 'react'
 
 const C = {
@@ -71,9 +72,9 @@ export default function ClientTraditionBearerPage({ lineages }: { lineages: Line
           If you speak for a tradition
         </h1>
 
+        <TraditionDisclosure />
         <div style={{ fontStyle: 'italic', lineHeight: 1.9, color: C.ash, marginBottom: 40 }}>
-          Every voice The Elder speaks in is drawn from written sources. If you
-          hold real standing to speak for one of these traditions &mdash; as a
+          If you hold real standing to speak for one of these traditions &mdash; as a
           practitioner, an elder, a teacher, a cultural authority &mdash; this is
           how you reach the project. An inquiry here doesn&rsquo;t change anything
           by itself; it starts a real conversation, and whatever comes of that

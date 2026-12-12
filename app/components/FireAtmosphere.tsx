@@ -26,6 +26,15 @@ interface FireAtmosphereProps {
   pulse?: number;
   /** Set only at the entry-gate render site. Shortly after arrival (a sub-second timer, run once hydration lets the effect fire) the fire gives one subtle, self-decaying lean toward the seeker — a "someone just arrived" acknowledgement. Never touches the smoke veil (that's incense from questions, not presence). Default false. */
   arrivalNudge?: boolean;
+  /** S1: optional controlled runtime mute. When passed, the parent owns the
+   *  mute state (so the council-phase "more" control can carry the sound
+   *  item) and this component just applies it to the hearth and drone.
+   *  Uncontrolled callers keep their internal state exactly as before. */
+  muted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
+  /** S1: suppress the fixed corner mute button where the "more" control
+   *  carries sound instead (council phase). Default false everywhere else. */
+  hideMuteButton?: boolean;
 }
 
 // Signal-audit note (2026-09-23): this component previously also took
@@ -53,7 +62,7 @@ const FLICKER_BASE_DURATIONS_S = [3.5, 7, 5.3, 6.7, 4.1];
 const MAX_SMOKE_OPACITY = 0.6;
 const SMOKE_DECAY_RATE = 0.28;
 
-function FireAtmosphere({ soundEnabled = false, intensity = 0, pulse = 0, arrivalNudge = false }: FireAtmosphereProps) {
+function FireAtmosphere({ soundEnabled = false, intensity = 0, pulse = 0, arrivalNudge = false, muted: mutedProp, onMutedChange, hideMuteButton = false }: FireAtmosphereProps) {
   const { t } = useLanguage();
   // Read internally rather than accept as a prop — usePresence ticks every
   // ~200ms, and taking it as a prop from Threshold/CouncilTabs meant those
@@ -69,7 +78,10 @@ function FireAtmosphere({ soundEnabled = false, intensity = 0, pulse = 0, arriva
   // browser resolves first.
   const turbulenceId = useId().replace(/:/g, '') + '-fire-turbulence';
   const hearthRef = useRef<HearthFireControl | null>(null);
-  const [muted, setMutedState] = useState(false);
+  const [mutedState, setMutedState] = useState(false);
+  // Controlled when a parent owns the state (S1 council phase); otherwise
+  // the internal state drives, exactly as it always has.
+  const muted = mutedProp ?? mutedState;
   const [boost, setBoost] = useState(0);
   const [smokeCount, setSmokeCount] = useState(0);
   const [nudgeBoost, setNudgeBoost] = useState(0);
@@ -165,10 +177,17 @@ function FireAtmosphere({ soundEnabled = false, intensity = 0, pulse = 0, arriva
 
   function toggleMute() {
     const next = !muted;
-    setMutedState(next);
-    hearthRef.current?.setMuted(next);
-    setCeremonyDroneMuted(next);
+    if (mutedProp === undefined) setMutedState(next);
+    onMutedChange?.(next);
   }
+
+  // The actual muting lives in one effect so controlled and uncontrolled
+  // drives land identically on the hearth and the ceremony drone. Declared
+  // after the hearth-acquisition effect so the ref is already set on mount.
+  useEffect(() => {
+    hearthRef.current?.setMuted(muted);
+    setCeremonyDroneMuted(muted);
+  }, [muted]);
 
   return (
     <>
@@ -509,7 +528,7 @@ function FireAtmosphere({ soundEnabled = false, intensity = 0, pulse = 0, arriva
         }}
       />
 
-      {soundEnabled && (
+      {soundEnabled && !hideMuteButton && (
         <button
           onClick={toggleMute}
           aria-label={muted ? t('journal.unmute') : t('journal.mute')}

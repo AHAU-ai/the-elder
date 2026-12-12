@@ -1,0 +1,16 @@
+.surface{min-height:100svh;padding:clamp(116px,16vh,132px) 20px;color:#f1e2c9;background:radial-gradient(ellipse at 50% 20%,#27160e,#0d0a09 65%);font-family:Georgia,serif;position:relative;z-index:10000}
+.frame{max-width:560px;margin:auto;text-align:center}
+.wordmark,.kicker{letter-spacing:.23em;color:#d9aa72;font:600 11px/1.5 system-ui,sans-serif;letter-spacing:.23em}
+.ember{width:24px;height:24px;margin:22px auto;background:#e49557;border:5px solid #80402c;border-radius:60% 30% 60% 45%;transform:rotate(-45deg);box-shadow:0 0 29px #d46c33}
+.title{font-weight:400;color:#f4dfbc;font-size:clamp(29px,7.8vw,44px);line-height:1.12;margin:20px 0;outline:none;letter-spacing:-.025em}
+.lead,.form,.passage{font-size:1.03rem;line-height:1.62;text-wrap:pretty}
+.passage{text-align:left;padding:6px 20px 10px;border-inline-start:1px solid #a7775c;color:#f4e3cc;font-style:italic}
+.passage p{margin:10px 0 13px}
+.form{display:grid;gap:13px;text-align:left}.form p{margin:0}.form label{font-weight:bold}.form textarea{resize:vertical;width:100%;padding:12px;color:inherit;background:#1b1411;border:1px solid #936a53;border-radius:8px;font:inherit}.form button{justify-self:center}
+.invitation{margin:26px auto 0;padding:20px 20px 15px;border:1px solid #866144;border-radius:13px;background:linear-gradient(155deg,#281910,#1b120e);font-size:.98rem;line-height:1.52;text-wrap:pretty}
+.invitation h2{margin:7px 0;font-size:1.6rem;font-weight:400;color:#f4dfbc}.invitation p{margin:8px 0}.invitation .price{font-size:1.62rem;margin:12px 0;color:#ffe0a6}.price span{font: .75rem/1.4 system-ui,sans-serif;color:#d7c0a3}
+.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:600 .83rem/1.25 system-ui,sans-serif;padding:12px 22px;min-height:44px;border:1px solid #edc282;border-radius:6px;background:#ebc389;color:#24150d;cursor:pointer}.button:focus-visible,.back:focus-visible{outline:2px solid #ffdea6;outline-offset:3px}.button:disabled{opacity:.58;cursor:default}
+.notice,.details{font: .77rem/1.5 system-ui,sans-serif;color:#d5bda7}.invitation .notice{margin:10px 0 0}.details{padding:8px 0 2px}.footer{margin:22px 0 40px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}.back{border:0;background:transparent;color:#d9b597;text-decoration:underline;min-height:44px;cursor:pointer}
+
+@media(prefers-reduced-motion:no-preference){.passage{animation:guestReveal .45s ease-out both}.passage+.invitation{animation:guestReveal .4s .5s ease-out both}}
+@keyframes guestReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}

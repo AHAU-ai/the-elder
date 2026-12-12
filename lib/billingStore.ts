@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 /**
  * billingStore.ts — Neon persistence for elder_billing and stripe_event
  * (migrations/031_stripe_billing.sql). Unlike tierLedger's fail-closed
@@ -6,8 +7,7 @@
  * looks like a processed payment.
  */
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
-import { setTierStrict } from './tierLedger';
-import type { Tier } from '@/config/entitlements';
+import type { EntitlementDecision } from './billingEntitlement';
 import type { Interval, PaidTier } from '@/config/billing';
 
 let _sql: NeonQueryFunction<false, false> | null = null;
@@ -41,9 +41,7 @@ export interface BillingUpsert {
 /** The persistence surface stripeSync needs; an in-memory fake implements it in tests. */
 export interface BillingStore {
   getBillingByCustomer(customerId: string): Promise<BillingRow | null>;
-  userExists(userId: number): Promise<boolean>;
-  setTier(userId: number, tier: Tier, expiresAt: Date | null): Promise<void>;
-  upsertBilling(row: BillingUpsert): Promise<void>;
+  applySubscription(row: BillingUpsert, decision: EntitlementDecision): Promise<boolean>;
 }
 
 function toRow(r: Record<string, unknown>): BillingRow {
@@ -81,29 +79,32 @@ export const pgBillingStore: BillingStore = {
     const rows = await sql`SELECT * FROM elder_billing WHERE stripe_customer_id = ${customerId} LIMIT 1`;
     return rows[0] ? toRow(rows[0]) : null;
   },
-  async userExists(userId) {
-    const rows = await sql`SELECT id FROM elder_user WHERE id = ${userId} LIMIT 1`;
-    return rows.length > 0;
-  },
-  setTier: (userId, tier, expiresAt) => setTierStrict(userId, tier, expiresAt),
-  async upsertBilling(b) {
-    await sql`
-      INSERT INTO elder_billing
-        (user_id, stripe_customer_id, stripe_subscription_id, plan_tier, billing_interval,
-         stripe_status, cancel_at_period_end, current_period_end, updated_at)
-      VALUES
-        (${b.userId}, ${b.stripeCustomerId}, ${b.stripeSubscriptionId}, ${b.planTier}, ${b.billingInterval},
-         ${b.stripeStatus}, ${b.cancelAtPeriodEnd}, ${b.currentPeriodEnd.toISOString()}, now())
-      ON CONFLICT (user_id) DO UPDATE SET
-        stripe_customer_id = EXCLUDED.stripe_customer_id,
-        stripe_subscription_id = EXCLUDED.stripe_subscription_id,
-        plan_tier = EXCLUDED.plan_tier,
-        billing_interval = EXCLUDED.billing_interval,
-        stripe_status = EXCLUDED.stripe_status,
-        cancel_at_period_end = EXCLUDED.cancel_at_period_end,
-        current_period_end = EXCLUDED.current_period_end,
-        updated_at = now()
+  async applySubscription(b, decision) {
+    const writeTier = decision.kind === 'grant' || decision.kind === 'expire';
+    const tier = writeTier ? decision.tier : null;
+    const expires = writeTier ? decision.expiresAt.toISOString() : null;
+    // Ownership, the subscription race and the entitlement change are one
+    // statement. A competing subscription cannot win a stale read then
+    // update elder_user after another live subscription has claimed the row.
+    const [result] = await sql`
+      WITH accepted AS (
+        UPDATE elder_billing SET
+          stripe_subscription_id = ${b.stripeSubscriptionId}, plan_tier = ${b.planTier},
+          billing_interval = ${b.billingInterval}, stripe_status = ${b.stripeStatus},
+          cancel_at_period_end = ${b.cancelAtPeriodEnd}, current_period_end = ${b.currentPeriodEnd.toISOString()},
+          updated_at = now()
+        WHERE user_id = ${b.userId} AND stripe_customer_id = ${b.stripeCustomerId}
+          AND (stripe_subscription_id IS NULL OR stripe_subscription_id = ${b.stripeSubscriptionId}
+            OR stripe_status IS NULL OR stripe_status IN ('canceled', 'incomplete_expired'))
+        RETURNING user_id
+      ), entitlement AS (
+        UPDATE elder_user AS u SET tier = ${tier}, tier_expires_at = ${expires}
+        FROM accepted WHERE u.id = accepted.user_id AND ${writeTier}
+        RETURNING u.id
+      )
+      SELECT EXISTS (SELECT 1 FROM accepted) AS applied
     `;
+    return result?.applied === true;
   },
 };
 
@@ -124,4 +125,23 @@ export async function markStripeEventProcessed(id: string): Promise<void> {
 
 export async function pruneStripeEvents(olderThanDays = 30): Promise<void> {
   await sql`DELETE FROM stripe_event WHERE received_at < now() - (${olderThanDays} * interval '1 day')`;
+}
+
+/** Reserve across both intervals, not just one plan. Can be reused, never superseded before expiry. */
+export async function reserveCheckout(userId: number, customerId: string, price: string) {
+  const key = randomUUID();
+  const [r] = await sql`
+    UPDATE elder_billing SET
+      checkout_key = CASE WHEN checkout_deadline > now() THEN checkout_key ELSE ${key} END,
+      checkout_price = CASE WHEN checkout_deadline > now() THEN checkout_price ELSE ${price} END,
+      checkout_url = CASE WHEN checkout_deadline > now() THEN checkout_url ELSE NULL END,
+      checkout_deadline = CASE WHEN checkout_deadline > now() THEN checkout_deadline ELSE date_trunc('second', now()) + interval '45 minutes' END
+    WHERE user_id = ${userId} AND stripe_customer_id = ${customerId}
+    AND (stripe_status IS NULL OR stripe_status IN ('canceled', 'incomplete_expired'))
+    RETURNING checkout_key, checkout_price, checkout_deadline::text AS checkout_deadline, checkout_url
+  `;
+  return r ? { key: String(r.checkout_key), price: String(r.checkout_price), expires: new Date(String(r.checkout_deadline)), url: r.checkout_url as string | null } : null;
+}
+export async function recordCheckoutUrl(userId: number, key: string, url: string) {
+  await sql`UPDATE elder_billing SET checkout_url = ${url} WHERE user_id = ${userId} AND checkout_key = ${key}`;
 }

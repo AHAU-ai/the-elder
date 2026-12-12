@@ -6,6 +6,7 @@
 import type Stripe from 'stripe';
 import { decideEntitlement } from './billingEntitlement';
 import { syncSubscription, subscriptionIdFromEvent } from './stripeSync';
+import type { EntitlementDecision } from './billingEntitlement';
 import type { BillingRow, BillingStore, BillingUpsert } from './billingStore';
 import { planFromPriceId, priceIdForPlan, billingSlackDays } from '@/config/billing';
 import type { Tier } from '@/config/entitlements';
@@ -66,14 +67,13 @@ class FakeStore implements BillingStore {
   async getBillingByCustomer(c: string) {
     return [...this.billing.values()].find((r) => r.stripeCustomerId === c) ?? null;
   }
-  async userExists(id: number) {
-    return this.users.has(id);
+  bind(userId = 1, stripeCustomerId = 'cus_1') {
+    this.billing.set(userId, { userId, stripeCustomerId, stripeSubscriptionId: null, planTier: null,
+      billingInterval: null, stripeStatus: null, cancelAtPeriodEnd: false, currentPeriodEnd: null });
   }
-  async setTier(id: number, tier: Tier, expiresAt: Date | null) {
+  async applySubscription(b: BillingUpsert, decision: EntitlementDecision) {
     if (this.failTier) throw new Error('db down');
-    this.tiers.set(id, { tier, expiresAt });
-  }
-  async upsertBilling(b: BillingUpsert) {
+    if (decision.kind === 'grant' || decision.kind === 'expire') this.tiers.set(b.userId, { tier: decision.tier, expiresAt: decision.expiresAt });
     this.billing.set(b.userId, {
       userId: b.userId,
       stripeCustomerId: b.stripeCustomerId,
@@ -84,6 +84,7 @@ class FakeStore implements BillingStore {
       cancelAtPeriodEnd: b.cancelAtPeriodEnd,
       currentPeriodEnd: b.currentPeriodEnd,
     });
+    return true;
   }
 }
 
@@ -99,9 +100,10 @@ function sub(o: { id?: string; customer?: string; status?: string; price?: strin
 }
 
 async function main() {
-  // grant, resolved through metadata (invoice.paid before checkout.session.completed)
+  // Ownership is linked before checkout, so either paid event can apply first.
   let st = new FakeStore();
-  check('grant via metadata when no billing row yet', (await syncSubscription(sub({ userId: '1' }), st, NOW)) === 'granted');
+  st.bind();
+  check('grant through the pre-existing customer link', (await syncSubscription(sub({ userId: '1' }), st, NOW)) === 'granted');
   check('tier written', st.tiers.get(1)?.tier === 'kept');
   check('billing row created', st.billing.get(1)?.stripeSubscriptionId === 'sub_1' && st.billing.get(1)?.billingInterval === 'month');
 
@@ -122,20 +124,20 @@ async function main() {
   check('deleted sets expiry to now, tier kept (freeze)', st.tiers.get(1)?.expiresAt?.getTime() === NOW.getTime() && st.tiers.get(1)?.tier === 'council');
 
   // out of order: old subscription's stale event cannot downgrade a newer live one
-  st = new FakeStore();
+  st = new FakeStore(); st.bind();
   await syncSubscription(sub({ id: 'sub_new', userId: '1', price: 'price_ka' }), st, NOW);
   const r = await syncSubscription(sub({ id: 'sub_old', status: 'canceled' }), st, NOW);
   check('old canceled sub ignored while new one is live', r === 'second-subscription' && st.tiers.get(1)?.tier === 'kept' && (st.tiers.get(1)?.expiresAt?.getTime() ?? 0) > NOW.getTime());
 
   // resubscribe after a lapse adopts the new subscription id
-  st = new FakeStore();
+  st = new FakeStore(); st.bind();
   await syncSubscription(sub({ id: 'sub_old', userId: '1' }), st, NOW);
   await syncSubscription(sub({ id: 'sub_old', status: 'canceled' }), st, NOW);
   const re = await syncSubscription(sub({ id: 'sub_2', price: 'price_ka' }), st, NOW);
   check('resubscribe after lapse is adopted', re === 'granted' && st.billing.get(1)?.stripeSubscriptionId === 'sub_2');
 
   // past_due cuts access now (expiry = now, tier frozen), and invoice.paid restores it
-  st = new FakeStore();
+  st = new FakeStore(); st.bind();
   await syncSubscription(sub({ userId: '1' }), st, NOW);
   const pd = await syncSubscription(sub({ status: 'past_due' }), st, NOW);
   check('past_due expires now, tier kept frozen', pd === 'expired' && st.tiers.get(1)?.tier === 'kept' && st.tiers.get(1)?.expiresAt?.getTime() === NOW.getTime() && st.billing.get(1)?.stripeStatus === 'past_due');
@@ -143,23 +145,25 @@ async function main() {
   check('payment recovery after past_due grants again', back === 'granted' && (st.tiers.get(1)?.expiresAt?.getTime() ?? 0) > NOW.getTime());
 
   // incomplete grants nothing and writes no tier
-  st = new FakeStore();
+  st = new FakeStore(); st.bind();
   const inc = await syncSubscription(sub({ userId: '1', status: 'incomplete' }), st, NOW);
   check('incomplete grants nothing', inc === 'none' && !st.tiers.has(1));
 
   // unknown price changes nothing
-  st = new FakeStore();
+  st = new FakeStore(); st.bind();
   const up = await syncSubscription(sub({ userId: '1', price: 'price_mystery' }), st, NOW);
-  check('unknown price changes nothing', up === 'unknown-price' && !st.tiers.has(1) && !st.billing.has(1));
+  check('unknown price changes nothing', up === 'unknown-price' && !st.tiers.has(1) && !st.billing.get(1)?.stripeSubscriptionId);
 
   // unlinked: no billing row, no metadata, or metadata for a user that does not exist
   st = new FakeStore();
+  check('does not grant to an unlinked subscription even with an existing account id', (await syncSubscription(sub({ userId: '1' }), st, NOW)) === 'unlinked');
   check('unlinked without metadata', (await syncSubscription(sub({}), st, NOW)) === 'unlinked');
   check('unlinked for nonexistent user id', (await syncSubscription(sub({ userId: '999' }), st, NOW)) === 'unlinked');
   check('unlinked for forged non-numeric id', (await syncSubscription(sub({ userId: '1; DROP' }), st, NOW)) === 'unlinked');
 
   // database failure throws, so the route can return 500
   st = new FakeStore();
+  st.bind();
   st.failTier = true;
   let threw = false;
   try {
@@ -167,7 +171,7 @@ async function main() {
   } catch {
     threw = true;
   }
-  check('database failure throws (webhook returns 500)', threw && !st.billing.has(1));
+  check('database failure throws (webhook returns 500)', threw && !st.billing.get(1)?.stripeSubscriptionId);
 
   // event -> subscription id extraction
   const ev = (type: string, object: unknown) => ({ type, data: { object } }) as unknown as Stripe.Event;

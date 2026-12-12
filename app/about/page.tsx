@@ -1,6 +1,7 @@
 // app/about/page.tsx
 // Route: /about — canonical, third-person Purpose Statement.
 
+import TraditionDisclosure from '@/app/components/TraditionDisclosure';
 import PurposeStatement from '@/app/components/PurposeStatement';
 import T from '@/app/components/T';
 import { PURPOSE_VERSION, PURPOSE_ADOPTED } from '@/lib/purposeStatement';
@@ -24,6 +25,7 @@ export default function AboutPage() {
     >
       <div style={{ maxWidth: 640 }}>
         <PurposeStatement register="canonical" />
+        <TraditionDisclosure />
         {/* PURPOSE_VERSION/PURPOSE_ADOPTED were defined but shown nowhere --
             this app already has a provenance culture (corpus/model/contract
             version stamped on every reading); the Purpose Statement itself

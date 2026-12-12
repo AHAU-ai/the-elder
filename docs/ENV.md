@@ -7,6 +7,7 @@ Copy .env.example to .env.local and fill in values.
 | ANTHROPIC_API_KEY | Yes | Anthropic API key. Set in Vercel and GitHub Actions secrets. |
 | DATABASE_URL | If logging or saved myths | Altar record persistence, plus saved-myth accounts (§ below). Omit to disable both. |
 | ELDER_LOG_WEBHOOK | Optional | Webhook for anomaly alerts. |
+| ALERT_WEBHOOK_URL | Optional | Slack-compatible incoming webhook (JSON `{text}`) pinged when the model is unreachable (billing/auth/outage). One ping per failure kind per 15 min per server instance; Sentry (`SENTRY_DSN`) is the durable alert, this is the push. See `lib/upstreamAlert.ts`. |
 | LLM_PROVIDER | Optional | Defaults to anthropic. |
 | MAX_TOKENS | Optional | Generation output cap for `/api/divine`. Defaults to 1200 (in `app/api/divine/route.ts`, not the model config). A reading that hits it is cut off mid-sentence and logged as `generation_truncated`. Raising it needs `GENERATION_TIMEOUT_MS` (36s) and `maxDuration` (95s) reviewed together: at current speeds ~1200 tokens already takes 29-34s for the longest voices. |
 | RATE_LIMIT_PER_DAY | Optional | Daily divination limit. |
@@ -25,6 +26,12 @@ Copy .env.example to .env.local and fill in values.
 | COUNCIL_PURCHASABLE | No (default off) | Must be exactly `true` for checkout to sell Council; Council has no feature behind it yet. |
 | BILLING_SLACK_DAYS | Optional | Days added after the paid period end before access freezes (default 3, range 0-14). Covers webhook delay; not an advertised grace period. |
 | STRIPE_PORTAL_CONFIGURATION | Optional | Stripe Customer Portal configuration id (`bpc_...`). Unset uses the account's default configuration. |
+| THRESHOLD_RATE_LIMIT_PER_DAY | Optional | Daily per-IP ceiling for the pre-sign-in threshold route (default 60, in `app/api/threshold/route.ts`). |
+| LOG_RATE_LIMIT_PER_DAY | Optional | Daily per-IP ceiling for the telemetry/anomaly log route (default 500, in `app/api/log/route.ts`). |
+| NEXT_PUBLIC_ELDER_PRESENCE | Optional | Set to `0` to disable the ambient Elder-presence layer (`app/components/ElderPresence.tsx`); on when unset. |
+| ELDER_TRAJECTORY_ENABLED | No (default off) | Feature gate for the Elder Trajectory for returning seekers (`config/returning-features.ts`). The trajectory activates only when this, `MARKER_CONFIRMATION_READY` and `CEILING_RATIFIED` are all exactly `true`. |
+| CEILING_RATIFIED | No (default off) | Appendix B governance gate for the Elder Trajectory (`config/returning-features.ts`). |
+| ELDER_CARRY_ENABLED | No (default off) | Feature gate for the carry register; requires every trajectory gate plus this flag, all exactly `true` (`config/returning-features.ts`). |
 
 ## Saved-myth accounts
 

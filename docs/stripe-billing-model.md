@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS stripe_event (
 COMMIT;
 ```
 
-- **Strict setter.** Add `setTierStrict(userId, tier, expiresAt)` to `lib/tierLedger.ts`: the same UPDATE as `setTier()`, but it throws on a database error and when no row was updated. Leave `setTier()` as it is for the admin route.
+- **Atomic entitlement write.** The billing store applies a subscription and its entitlement together for the existing customer binding. The admin route keeps `setTier()`.
 - **Event bookkeeping.** Insert the event id with `ON CONFLICT DO NOTHING`. A row with `processed_at` set means skip. A row without it means an earlier attempt died, so process it again. Prune rows older than 30 days.
 - **Manual grants.** An operator grant on an account that also has a billing row is overwritten by the next Stripe event. Grant manually only to accounts that do not subscribe.
 - **Account deletion.** No deletion path exists in the repo today. When one is added it must cancel the Stripe subscription first, because deleting rows does not stop billing.
@@ -172,10 +172,10 @@ COMMIT;
 1. Read the raw body with `req.text()` and verify it with `webhooks.constructEvent`. A bad signature returns 400 before any database work.
 2. Insert the event id into `stripe_event`. If it is already processed, return 200.
 3. Take the subscription id from the event object and retrieve the subscription from Stripe. Current state wins, so duplicate and out-of-order events cannot leave stale state; Stripe does not guarantee order.
-4. Resolve the user: `elder_billing` by customer id, else `subscription.metadata.user_id`, which checkout set server-side. Confirm the `elder_user` exists, then upsert `elder_billing`. This is why `invoice.paid` arriving before `checkout.session.completed` is harmless. No user found: log `[stripe/unlinked]` and return 200.
+4. Resolve an existing billing account by its linked Stripe customer ID. Subscription metadata alone does not link an account. No binding: log `[stripe/unlinked]` and return 200.
 5. If the account already has a different, still-active subscription, change nothing and log `[stripe/second-subscription]`.
 6. Map the price with `planFromPriceId`. An unknown price changes nothing and logs `[stripe/unknown-price]`.
-7. Work out tier and expiry from the table below, write with `setTierStrict`, update `elder_billing`, set `processed_at`, return 200.
+7. Work out tier and expiry from the table below, apply the subscription and entitlement atomically through the billing store, then set `processed_at` and return 200.
 8. Any database failure returns 500 so Stripe retries. Live mode retries for up to three days; a sandbox retries three times over a few hours, so test data needs the reconcile job below.
 
 | Stripe status | Tier and expiry written |
@@ -276,7 +276,7 @@ Each step is one pull request.
 
 1. **Before anything is charged.** Crisis-first ordering in the divine route; gate `young_adult`; correct or remove the Council price constants; refuse instead of evict on letter saves above the cap; add this document to `docs/`. Check: a test with a crisis message from a seeker at a cap, plus the existing build and CI.
 2. **Measure.** One log line per generation: tokens in and out, cached reads, tier, mode. Read a week of it, then decide on a backstop.
-3. **Data.** Migration 031 on a Neon dev branch, `setTierStrict`, and a pure status-to-entitlement function with a unit test for every row of the status table.
+3. **Data.** Verify migration 031 on an isolated test database. Check the atomic subscription and entitlement write and the pure status-to-entitlement decisions.
 4. **Webhook.** The route, `stripe_event`, `planFromPriceId`, and fixture-event tests: duplicate, out-of-order, unknown price, and a database failure returning 500.
 5. **Checkout and portal.** Both routes, an account link, cap-response copy keyed on `tierReason`, and `COUNCIL_PURCHASABLE` left off.
 6. **Reconcile.** The daily cron and the startup preflight.

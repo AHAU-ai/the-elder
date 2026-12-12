@@ -24,7 +24,7 @@ export type SyncOutcome =
   | 'second-subscription'
   | 'unknown-price';
 
-const LIVE_STATUSES = new Set(['active', 'trialing', 'past_due']);
+export const SUBSCRIPTION_HOLD_STATUSES = new Set(['active', 'trialing', 'past_due', 'incomplete', 'unpaid', 'paused']);
 
 function customerIdOf(sub: Stripe.Subscription): string {
   return typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
@@ -37,18 +37,14 @@ export async function syncSubscription(
 ): Promise<SyncOutcome> {
   const customerId = customerIdOf(sub);
 
-  // Resolve the user: elder_billing by customer id, else the user id checkout
-  // set server-side on the subscription metadata.
+  // Checkout binds the Stripe Customer to an account before creating a
+  // session. Unlinked Stripe metadata is not proof of local ownership.
   const existing = await store.getBillingByCustomer(customerId);
-  let userId: number | null = existing?.userId ?? null;
-  if (userId === null) {
-    const meta = Number(sub.metadata?.user_id);
-    if (Number.isInteger(meta) && meta > 0 && (await store.userExists(meta))) userId = meta;
-  }
-  if (userId === null) {
+  if (!existing) {
     console.error(`[stripe/unlinked] subscription ${sub.id} customer ${customerId} maps to no user`);
     return 'unlinked';
   }
+  const userId = existing.userId;
 
   // One subscription id carries entitlement. A different, still-live one on
   // record wins; an old subscription's events must never downgrade it.
@@ -56,7 +52,7 @@ export async function syncSubscription(
     existing?.stripeSubscriptionId &&
     existing.stripeSubscriptionId !== sub.id &&
     existing.stripeStatus &&
-    LIVE_STATUSES.has(existing.stripeStatus)
+    SUBSCRIPTION_HOLD_STATUSES.has(existing.stripeStatus)
   ) {
     console.error(
       `[stripe/second-subscription] user ${userId}: ${sub.id} ignored, ${existing.stripeSubscriptionId} is ${existing.stripeStatus}`,
@@ -64,9 +60,7 @@ export async function syncSubscription(
     return 'second-subscription';
   }
 
-  if (sub.items.data.length !== 1) {
-    console.error(`[stripe/items] subscription ${sub.id} has ${sub.items.data.length} items; using the first`);
-  }
+  if (sub.items.data.length !== 1) return 'unknown-price';
   const item = sub.items.data[0];
   const plan = item ? planFromPriceId(item.price.id) : null;
   if (!item || !plan) {
@@ -76,6 +70,7 @@ export async function syncSubscription(
 
   // basil+ API: the period end lives on the subscription item.
   const periodEnd = new Date(item.current_period_end * 1000);
+  if (!Number.isFinite(periodEnd.getTime())) return 'unknown-price';
   const decision = decideEntitlement({
     status: sub.status,
     tier: plan.tier,
@@ -85,11 +80,7 @@ export async function syncSubscription(
   });
   if (sub.status === 'trialing') console.error(`[stripe/trialing] subscription ${sub.id}; no trials are configured`);
 
-  if (decision.kind === 'grant' || decision.kind === 'expire') {
-    await store.setTier(userId, decision.tier, decision.expiresAt);
-  }
-
-  await store.upsertBilling({
+  const applied = await store.applySubscription({
     userId,
     stripeCustomerId: customerId,
     stripeSubscriptionId: sub.id,
@@ -98,7 +89,8 @@ export async function syncSubscription(
     stripeStatus: sub.status,
     cancelAtPeriodEnd: sub.cancel_at_period_end,
     currentPeriodEnd: periodEnd,
-  });
+  }, decision);
+  if (!applied) return 'second-subscription';
 
   return decision.kind === 'grant' ? 'granted' : decision.kind === 'expire' ? 'expired' : decision.kind === 'keep' ? 'kept' : 'none';
 }

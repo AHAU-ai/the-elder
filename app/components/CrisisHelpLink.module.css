@@ -1,0 +1,22 @@
+.persistent, .inline {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 .86rem/1.25 system-ui, sans-serif;
+  color: #f3f7ff;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.persistent {
+  position: fixed;
+  z-index: 10010;
+  left: max(.65rem, env(safe-area-inset-left));
+  top: max(3.85rem, calc(env(safe-area-inset-top) + 3.3rem));
+  padding: .45rem .8rem;
+  border-radius: 6px;
+  background: #1b2635;
+  border: 1px solid #a2b2cb;
+}
+.inline { color: #b8deff; }
+.persistent:focus-visible, .inline:focus-visible { outline: 3px solid #ffd17c; outline-offset: 3px; }

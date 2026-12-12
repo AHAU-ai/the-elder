@@ -10,53 +10,56 @@ A project of the **Temporal Bridges Institute** and **AHAU AI**, rooted in the P
 
 ## What this is
 
-THE ELDER is a serverless web application built on Next.js 14. A user describes what they are living through. The Elder, drawing on world mythology, Jungian archetypes, Huizinga's mythopoetic framework, and K'iche' Maya cosmology, names the myth that is living through them and the threshold they stand before.
+THE ELDER is a serverless web application built on Next.js 16. A user describes what they are living through. The Elder, drawing on world mythology, Jungian archetypes, Huizinga's mythopoetic framework, and K'iche' Maya cosmology, names the myth that is living through them and the threshold they stand before.
 
-**Architecture:**
-- Next.js 14 App Router
-- Server-side API route (`/api/divine`) that holds your Anthropic key safely
-- Per-IP rate limiting (default: 10 divinations per visitor per 24 hours)
+**Stack:**
+- Next.js 16 (App Router) · React 19 · TypeScript · Node.js 20.9+
+- Anthropic API (Claude) for Readings, called server-side only
+- API routes and pages live under `app/`.
+- Per-IP rate limiting on the generation routes
+- Optional saved-myth accounts: magic-link sign-in (Neon Postgres + Resend)
+- Stripe billing, off by default (`STRIPE_CHECKOUT_ENABLED`); a separate launch review is required.
+- Error monitoring with Sentry
+- UI in 11 languages, including K'iche' Maya (see `lib/i18n/languages.ts`)
 - Mobile-responsive
 - Zero client-side dependencies on the API key — your key never enters the browser
-- Free to host on Vercel's free tier for low/moderate traffic
 
----
-
-## Quickstart — Get THE ELDER live in 25 minutes
-
-### 1. Prerequisites
-
-- An [Anthropic API key](https://console.anthropic.com/settings/keys) (you have this)
-- A free [GitHub account](https://github.com/signup)
-- A free [Vercel account](https://vercel.com/signup) — sign up using your GitHub login
-- Node.js 18.17+ if you want to test locally first (optional)
-
-### 2. Get the code on your machine
-
-Download or unzip this folder anywhere on your computer. You should see this structure:
+**Repository layout (top level):**
 
 ```
 the-elder/
-├── app/
-│   ├── api/divine/route.ts
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx
-├── lib/
-│   ├── rate-limit.ts
-│   └── system-prompt.ts
-├── public/
-├── .env.example
-├── .gitignore
-├── next.config.js
-├── package.json
-├── tsconfig.json
-└── README.md
+├── app/            # Pages and API routes (Next.js App Router)
+├── components/     # Shared UI components
+├── config/         # Feature gates and entitlements
+├── corpus/         # Corpus snapshots that ground each Reading
+├── docs/           # Specs, runbooks and ENV.md (full env-var reference)
+├── governance/     # Voice-evidence registry and governance tooling
+├── lib/            # Core logic: prompt builder, auth, billing, i18n, tests
+├── migrations/     # Database migrations
+├── public/         # Static assets
+├── scripts/        # Checks, probes and operator tools (see package.json)
+├── src/resilience/ # Failure-handling and provenance layer
+├── tests/          # Integration and browser tests
+├── .env.example    # Annotated env-var template
+└── package.json
 ```
 
-### 3. (Optional) Test locally first
+---
 
-If you have Node.js 18+ installed:
+## Quickstart: run or configure The Elder
+
+### 1. Prerequisites
+
+- An [Anthropic API key](https://console.anthropic.com/settings/keys)
+- A free [GitHub account](https://github.com/signup)
+- A free [Vercel account](https://vercel.com/signup) — sign up using your GitHub login
+- Node.js 20.9+ if you want to test locally first (optional)
+
+### 2. Get the code on your machine
+
+Clone or download this repository anywhere on your computer.
+
+### 3. (Optional) Test locally first
 
 ```bash
 cd the-elder
@@ -72,7 +75,7 @@ If you skip this step, that is fine. You can deploy directly.
 
 ### 4. Push to GitHub
 
-In the project folder:
+If you started from a download rather than a clone:
 
 ```bash
 git init
@@ -96,6 +99,8 @@ git push -u origin main
 4. On the configuration screen, expand **Environment Variables** and add:
    - **Name:** `ANTHROPIC_API_KEY`
    - **Value:** your real Anthropic key (`sk-ant-...`)
+   - **Name:** `ELDER_CORPUS_VERSION`
+   - **Value:** the corpus snapshot id each Reading is traced to (see `.env.example`)
 5. (Optional) Add additional env vars to override defaults:
    - `RATE_LIMIT_PER_DAY` (default `10`)
    - `MAX_TOKENS` (default `1200`)
@@ -113,39 +118,47 @@ In the Vercel dashboard → your project → **Settings** → **Domains**. If yo
 
 All configuration lives in environment variables. Set these in Vercel's dashboard under **Settings → Environment Variables**.
 
+The core variables:
+
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | **yes** | — | Your Anthropic API key. Server-side only. Never exposed to the browser. |
+| `ELDER_CORPUS_VERSION` | **yes** | — | Corpus snapshot id each Reading is traced to; `/api/divine` fails closed without it. |
 | `RATE_LIMIT_PER_DAY` | no | `10` | How many divinations each visitor (by IP) can request per 24-hour window. |
 | `MAX_TOKENS` | no | `1200` | Maximum tokens per Elder response. |
+
+The full, annotated list lives in [`.env.example`](.env.example) and [docs/ENV.md](docs/ENV.md), including the optional account (Neon/Resend), billing (Stripe), cron and admin variables. Additional rate limits and feature gates used by the code:
+
+| Variable | Default | Description |
+|---|---|---|
+| `THRESHOLD_RATE_LIMIT_PER_DAY` | `60` | Daily per-IP ceiling for the pre-sign-in threshold route. |
+| `LOG_RATE_LIMIT_PER_DAY` | `500` | Daily per-IP ceiling for the telemetry/anomaly log route. |
+| `NEXT_PUBLIC_ELDER_PRESENCE` | on | Set to `0` to disable the ambient Elder-presence layer. |
+| `ELDER_TRAJECTORY_ENABLED` | off | Feature gate for the Elder Trajectory (returning seekers). |
+| `CEILING_RATIFIED` | off | Additional governance gate required before the trajectory activates. |
+| `ELDER_CARRY_ENABLED` | off | Feature gate for the carry register; requires every trajectory gate. |
 
 After changing env vars in Vercel, **redeploy** (Vercel → Deployments → tap the latest → Redeploy) for the change to take effect.
 
 ---
 
-## Cost estimation
+## Testing and CI
 
-Using `claude-sonnet-4-5`, each divination averages ~2,500 input tokens (system prompt + conversation) and ~800 output tokens.
+- `npm run test:unit` runs the local unit suite.
+- `npm run check:*` includes local register and governance checks. See `package.json` for each command.
+- Check the exact branch's workflow files before opening or updating a PR. The existing main-targeted checks include provider- and database-backed jobs. Do not run those against production data or assume they are free. Use isolated test data and approved budgets for any external test.
 
-At current Sonnet 4.5 pricing ($3 / 1M input, $15 / 1M output), each divination costs roughly **$0.02**.
+---
 
-| Daily divinations | Monthly cost |
-|---|---|
-| 50 | ~$30 |
-| 200 | ~$120 |
-| 500 | ~$300 |
+## Costs
 
-Rate-limiting at 10 per IP per day means even if 100 unique visitors max out their limit every day, your monthly cost stays around $600. Tune `RATE_LIMIT_PER_DAY` lower if you want a tighter cap.
-
-You can also set a hard spending cap directly in your Anthropic console (**Plans & billing → Spend limits**) for total peace of mind.
+Readings, welfare and guardian checks, retries, and other requests can use different model calls. Per-IP limits are not an account-wide spending cap. Check current provider rates and usage, and verify account-level spending controls before enabling features or running provider-backed tests.
 
 ---
 
 ## How to evolve THE ELDER
 
-Modify the system prompt in `lib/system-prompt.ts`. Push the change to GitHub. Vercel auto-redeploys. The Elder shifts.
-
-This is the single source of truth for who the Elder is. All four mythic movements, the philosophical lineage, the voice — all there.
+The Elder's voice is assembled by the prompt builder in `lib/` from the corpus, the governance registry and the system-prompt sources. The main branch can deploy to production. Before pushing a review branch, confirm its exact deployment opt-out and CI triggers.
 
 ---
 
@@ -154,7 +167,8 @@ This is the single source of truth for who the Elder is. All four mythic movemen
 - Your API key lives only in Vercel's encrypted env-var store and `.env.local` on your machine
 - `.env.local` is in `.gitignore` and will never be committed to GitHub
 - The browser never sees your key — it talks to your `/api/divine` route, which talks to Anthropic
-- Rate limiting prevents accidental abuse
+- Per-IP rate limits reduce repeated requests; they are not an abuse or spend guarantee
+- Anomaly records are written in-process (see `lib/recordAnomaly.ts`), never from the browser
 
 ---
 
@@ -170,10 +184,10 @@ Rate limit hit for that IP. Wait 24 hours, or increase `RATE_LIMIT_PER_DAY`.
 Anthropic rate-limits at the API level too. If you have many simultaneous users, request a higher tier in your Anthropic console.
 
 **Build fails on Vercel**
-Check that your repo includes `package.json`, `next.config.js`, and `tsconfig.json`. If `node_modules/` accidentally got committed, remove it and push again.
+Check that your repo includes `package.json`, `next.config.js`, and `tsconfig.json`, and that Node.js is 20.9 or newer. If `node_modules/` accidentally got committed, remove it and push again.
 
 **"Could not resolve authentication method" when running a standalone script (not `npm run dev`)**
-Tools like `tsx` or `ts-node` do not auto-load `.env.local` the way Next.js does. Either prefix the command with `npx tsx -r dotenv/config your-script.ts` (requires `dotenv` as a dependency), or export the key into your shell first: `export $(grep ANTHROPIC_API_KEY .env.local | xargs)`. Note this only works if `.env.local` exists -- on a fresh clone you must run `cp .env.example .env.local` first (see Quickstart, step 3).
+Tools like `tsx` or `ts-node` do not auto-load `.env.local` the way Next.js does. If a standalone script needs credentials, supply them through your approved local environment or secret manager. Do not paste keys into commands, commit them, or share them in logs.
 
 ---
 
@@ -183,4 +197,3 @@ Tools like `tsx` or `ts-node` do not auto-load `.env.local` the way Next.js does
 Rooted in the Popol Wuj
 In the lineage of the Ajq'ij
 In the spirit of Homo Ludens
-

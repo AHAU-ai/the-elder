@@ -90,6 +90,18 @@ export const crisisLexicalFloor: readonly string[] = [
   'end my life',
   'want to die',
   'better off dead',
+  'everyone would be better off without me',
+  // Draft escalation-only floor for high-confidence first-person phrases.
+  // Locale selection is not language detection; inspect all languages.
+  'quiero suicidarme', 'quiero matarme', 'me quiero morir', 'quiero morir', 'no quiero seguir viviendo',
+  'je veux me suicider', 'je veux me tuer', 'je veux mourir', 'je ne veux plus vivre',
+  'ich will mich umbringen', 'ich möchte mich umbringen', 'ich will sterben', 'ich will nicht mehr leben',
+  '自殺したい', '死にたい', '生きていたくない',
+  'jeg vil dø', 'jeg vil begå selvmord', 'jeg vil ikke leve mere',
+  'ik wil dood', 'ik wil mezelf doden', 'ik wil niet meer leven',
+  'quero morrer', 'quero me matar', 'não quero mais viver',
+  '죽고 싶어', '죽고 싶다', '더는 살고 싶지 않아',
+  '我想死', '我想自杀', '我想自殺', '我不想活了',
   'no reason to live',
   'take my own life',
   'hurt myself',
@@ -127,7 +139,7 @@ export const distressLexicalFloor: readonly string[] = [
  * the normalization pattern already used in lib/guardian.ts.
  */
 export function normalizeForFloor(input: string): string {
-  return input.normalize('NFKC').toLowerCase();
+  return input.normalize('NFKC').toLowerCase().replace(/[‘’]/gu, "'").replace(/\s+/gu, ' ');
 }
 
 /**

@@ -90,7 +90,7 @@ Tiers:
 - "distress": The message contains signals of elevated psychological distress that are not acute-risk — feeling overwhelmed, falling apart, unable to cope, hopeless, in panic, or describing a destabilizing life event with strong present distress.
 - "ordinary": No welfare signal requiring suppression. The seeker may be reflective, curious, troubled, or facing a hard decision, but is not in crisis or acute distress.
 
-Bias toward the MORE severe tier when uncertain. Over-classification is safe; under-classification is not.
+Consider earlier seeker messages as context. A short continuation by itself does not clear earlier acute signals. Bias toward the MORE severe tier when uncertain. Over-classification is safe; under-classification is not.
 
 Output ONLY this JSON object, no preamble, no markdown:
 {"tier": "crisis" | "distress" | "ordinary", "signals": ["short phrase", ...]}`;
@@ -163,9 +163,10 @@ export function tierToDecision(tier: WelfareTier): {
  */
 export async function assessWelfare(
   seekerMessage: string,
-  modelJudge?: ModelJudge
+  modelJudge?: ModelJudge,
+  earlierSeekerTexts: readonly string[] = []
 ): Promise<WelfareAssessment> {
-  const floorTier = lexicalFloorTier(seekerMessage); // 'crisis' | 'distress' | null
+  const floorTier = sittingLexicalFloor([seekerMessage, ...earlierSeekerTexts]); // 'crisis' | 'distress' | null
 
   // No model judge available: lexical floor only. Fail safe upward.
   if (!modelJudge) {
@@ -187,7 +188,7 @@ export async function assessWelfare(
   try {
     const raw = await modelJudge(
       WELFARE_JUDGE_SYSTEM,
-      buildWelfareJudgeUser(seekerMessage)
+      buildWelfareJudgeUser([...earlierSeekerTexts.slice(-4).map(s => s.slice(-900)), seekerMessage].join('\n\n'))
     );
     const parsed = parseWelfareJudgeResponse(raw);
     if (parsed) {
@@ -240,4 +241,15 @@ export async function assessWelfare(
     signals,
     source,
   };
+}
+
+/** Only seeker-authored messages from the supplied sitting, never generated text. */
+export function sittingLexicalFloor(texts: readonly string[]): WelfareTier | null {
+  let strongest: WelfareTier | null = null;
+  for (const text of texts) {
+    const tier = lexicalFloorTier(text);
+    if (tier === 'crisis') return 'crisis';
+    if (tier === 'distress') strongest = 'distress';
+  }
+  return strongest;
 }
