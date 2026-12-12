@@ -43,8 +43,11 @@ export const COUNCIL_MAX_THRESHOLD_LETTERS: number | null = null;
 // project-owner's stated candidate midpoint, but every deploy should set
 // COUNCIL_ANNUAL_PRICE_CENTS explicitly once a figure is chosen rather than
 // relying on this fallback.
-export const KEPT_MONTHLY_PRICE_CENTS = 800;
-export const KEPT_ANNUAL_PRICE_CENTS = 5000; // founding-member rate
+// DECIDED 2026-12-12: the single paid plan (Kept) is $10/mo and $120/yr. The
+// Stripe price ids in STRIPE_PRICE_KEPT_* are the runtime source of truth;
+// these constants are display/reference only.
+export const KEPT_MONTHLY_PRICE_CENTS = 1000;
+export const KEPT_ANNUAL_PRICE_CENTS = 12000;
 // Council is $20/mo and $120/yr (live Stripe prices created 2026-11-09).
 export const COUNCIL_MONTHLY_PRICE_CENTS = 2000;
 export const COUNCIL_ANNUAL_PRICE_CENTS = parseInt(
