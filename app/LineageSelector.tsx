@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { LINEAGES, LineageKey, Lineage, matchLineageByText } from '../lib/lineages';
+import { LINEAGES, LineageKey, Lineage, matchLineageByText, HIDDEN_LINEAGE_KEYS } from '../lib/lineages';
 import { useLanguage } from '../lib/i18n/LanguageContext';
 import { useLocalizedLineages } from '../lib/i18n/useLocalizedLineages';
 import { routeInquiry, type RoutedCandidate } from '../lib/mythRoutingIndex';
@@ -12,16 +12,11 @@ import { ElderLogoMark } from './components/ElderLogo';
 const FONT_HEADER = "'Inter', Arial, sans-serif";
 const FONT_BODY   = "'Gentium Plus', Georgia, 'Times New Roman', serif";
 
-// Lineage keys that exist in LINEAGES as scaffolding but must never be
-// offered to a seeker -- not on the wheel, not in the dropdown, not as a
-// free-text routing target. 'dreamtime' ("Elder of Country") is gated off (2026-09-18) pending a sourcing path
-// that satisfies its protocol-sensitive governance status (lib/traditions.ts:
-// governanceStatus 'protocol-sensitive', ICIP consult pending) -- no corpus
-// content exists for it, and its voice flag (elder_of_country) already
-// defaults OFF in src/resilience/flags.ts; this keeps it off the Lineage
-// Select page too, so the UI and the server-side gate agree. (The Chukchi
-// scaffolding that used to sit beside it was removed entirely.)
-const HIDDEN_LINEAGE_KEYS = new Set<LineageKey>(['dreamtime']);
+// Hidden lineages (dreamtime) must never be offered to a seeker -- not on
+// the wheel, not in the dropdown, not as a free-text routing target. The set
+// itself now lives in lib/lineages.ts (HIDDEN_LINEAGE_KEYS, imported above)
+// so the /lineages pages and this selector share one source; the gating
+// rationale is documented there.
 
 // How much the hovered/active wheel node scales up (LineageSelector's node
 // diameter calc factors this in so an enlarged hovered circle still can't
@@ -570,11 +565,16 @@ function NameItYourself({
 export default function LineageSelector({
   onSelect,
   skipActivation = false,
+  initialLineage = null,
 }: {
   onSelect: (key: LineageKey, thresholdQuestion: string | null) => void;
   /** First-time seeker: go straight from the tap into the council, with no
    *  crossing overlay and no /api/threshold call. See lib/lineageActivation.ts. */
   skipActivation?: boolean;
+  /** A lineage already chosen upstream (arrival from /lineages/<key> via
+   *  /?lineage=<key>): its crossing begins the moment the selector mounts,
+   *  rather than asking the seeker to choose it a second time. */
+  initialLineage?: LineageKey | null;
 }) {
   const { t } = useLanguage();
   const L = useLocalizedLineages();
@@ -815,6 +815,18 @@ export default function LineageSelector({
     }
     setActivating(key);
   }
+
+  // A lineage chosen upstream begins its crossing on mount. handleSelect's
+  // own latch (committedRef) covers the skipActivation path, and setActivating
+  // is idempotent, so a StrictMode double-invoke of this effect is harmless.
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStartedRef.current) return;
+    if (!initialLineage || initialLineage === 'default' || HIDDEN_LINEAGE_KEYS.has(initialLineage)) return;
+    autoStartedRef.current = true;
+    handleSelect(initialLineage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialLineage]);
 
   const handleActivationCancel = useCallback(() => setActivating(null), []);
 
