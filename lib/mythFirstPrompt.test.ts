@@ -103,7 +103,8 @@ ok('every lineage and card: the arc is swapped, the story-first arc and segmente
         assert.ok(!p.includes(STORY_ARC), `${where}: story arc removed`);
         assert.ok(!p.includes('SEGMENTED DELIVERY'), `${where}: no old segmented block`);
         assert.ok(!p.includes('the whole arc, unbroken'), `${where}: no old reading-mode instruction`);
-        assert.ok(!p.includes('Name the archetype to the seeker once'), `${where}: no story-first naming register`);
+        assert.ok(p.includes('Start from a detail the seeker actually offered'), `${where}: shared stance survives the arc swap`);
+        assert.ok(!p.includes('Name the archetype once, directly'), `${where}: no story-first naming register`);
         assert.ok(p.includes(mythFirstClause(plan.delivery, segmentIndex, plan.card)), where);
         assert.ok(p.includes('━━━ COUNCIL MODE ━━━'), `${where}: Council heading kept`);
         assert.ok(p.includes(mythFirstArcBlock()), where);
