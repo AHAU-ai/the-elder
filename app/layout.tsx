@@ -1,4 +1,5 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
+import { defaultSiteMetadata } from "./site-metadata";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import LanguageToggle from "@/app/components/LanguageToggle";
@@ -14,33 +15,7 @@ import CrisisHelpLink from "@/app/components/CrisisHelpLink";
 import AppWayfinding from "@/app/components/AppWayfinding";
 import { ElderPresenceProvider } from "@/app/components/ElderPresence";
 
-const intro = 'The Elder is an AI myth guide for personal reflection. Share what you are living through and receive a story to reflect on, not a prediction or diagnosis.';
-function siteOrigin() {
-  // On Vercel preview deployments, prefer the deployed preview hostname.
-  const vercel = process.env.VERCEL_URL;
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
-  const candidates = process.env.VERCEL_ENV === 'production' ? [configured, vercel && `https://${vercel}`] : [vercel && `https://${vercel}`, configured];
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    try {
-      const url = new URL(candidate);
-      if (url.protocol === 'https:' && !url.username && !url.password) return new URL(url.origin);
-    } catch { /* leave invalid configuration out of metadata */ }
-  }
-  return new URL('https://the-elder.vercel.app');
-}
-export const metadata: Metadata = {
-  metadataBase: siteOrigin(),
-  title: 'The Elder | AI Myth Guide',
-  description: intro,
-  authors: [{ name: 'Temporal Bridges Institute' }],
-  robots: 'index, follow',
-  openGraph: {
-    title: 'The Elder | AI Myth Guide', description: intro, type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'The Elder, AI myth guide.' }],
-  },
-  twitter: { card: 'summary_large_image', title: 'The Elder | AI Myth Guide', description: intro, images: ['/og-image.png'] },
-};
+export const metadata = defaultSiteMetadata;
 export const viewport: Viewport = { themeColor: '#0a0806' };
 
 // Runs before first paint. A returning seeker who chose another language gets

@@ -1,10 +1,13 @@
 // app/about/page.tsx
 // Route: /about — canonical, third-person Purpose Statement.
 
+import { publicPageMetadata } from '../site-metadata';
 import TraditionDisclosure from '@/app/components/TraditionDisclosure';
 import PurposeStatement from '@/app/components/PurposeStatement';
 import T from '@/app/components/T';
 import { PURPOSE_VERSION, PURPOSE_ADOPTED } from '@/lib/purposeStatement';
+
+export const metadata = publicPageMetadata('/about');
 
 export default function AboutPage() {
   return (
