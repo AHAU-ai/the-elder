@@ -1,0 +1,58 @@
+/* Apply before hydration and only while the wordless room is present. */
+body:has(.room) :global([data-elder-watermark]),
+body:has(.room) :global(.elder-frame) {
+  display: none;
+}
+
+.room {
+  position: relative;
+  z-index: 10;
+  min-height: var(--vh-full);
+  pointer-events: none;
+}
+
+.exit {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--elder-hairline);
+  border-radius: 50%;
+  background: rgba(10, 8, 6, .72);
+  color: var(--elder-pale-gold);
+  font-size: .9rem;
+  opacity: .65;
+  pointer-events: auto;
+  text-decoration: none;
+}
+
+.exit:hover,
+.exit:focus-visible { opacity: 1; }
+.exit:focus-visible { outline: 2px solid var(--elder-focus); outline-offset: 3px; }
+
+/* Keep the existing safety link visible and tappable. Only its treatment
+   changes in the meditation room; its target and access do not. */
+body:has(.room) :global([data-elder-crisis-link]) {
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: .3rem .55rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--elder-ash);
+  font-size: .64rem;
+}
+
+body:has(.room) :global([data-elder-crisis-link]):is(:hover, :focus-visible) {
+  border-color: var(--elder-hairline);
+  background: var(--elder-obsidian);
+  color: var(--elder-bone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.room) :global(.bg-ember-spark) {
+    display: none;
+  }
+}

@@ -27,6 +27,7 @@ import { BREATH_PHASES } from '../../lib/breathTiming';
 import { meditationFireIntensity, MEDITATION_FIRE_LOW } from '../../lib/fireMeditation';
 import { readSoundPref } from '../../lib/portalLure';
 import { keepScreenAwake } from '../../lib/screenWakeLock';
+import styles from './FireMeditation.module.css';
 
 export default function FireMeditation() {
   const { t } = useLanguage();
@@ -69,40 +70,13 @@ export default function FireMeditation() {
     <>
       {/* The page's own fire, as each Threshold beat has: the sound and mute control live here. */}
       <FireAtmosphere soundEnabled={soundOn} intensity={intensity} />
-      <main
-        aria-label={t('nav.fire')}
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          minHeight: 'var(--vh-full)',
-          background: 'transparent',
-          pointerEvents: 'none',
-        }}
-      >
+      <main aria-label={t('meditation.enter')} className={styles.room}>
         <Link
           href="/"
+          prefetch={false}
           aria-label={t('nav.fire')}
           title={t('nav.fire')}
-          style={{
-            position: 'fixed',
-            bottom: 22,
-            left: 22,
-            zIndex: 9998,
-            width: 36,
-            height: 36,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: '50%',
-            background: 'rgba(10,8,6,0.72)',
-            border: '1px solid rgba(212,168,67,0.22)',
-            color: '#d4a843',
-            fontSize: '0.9rem',
-            textDecoration: 'none',
-            opacity: 0.5,
-            transition: 'opacity 0.3s ease',
-            pointerEvents: 'auto',
-          }}
+          className={styles.exit}
         >
           <span aria-hidden="true">◦</span>
         </Link>

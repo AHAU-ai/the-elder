@@ -77,6 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               covered by their own opaque/near-opaque backgrounds rather
               than needing its own show/hide logic. */}
           <div
+            data-elder-watermark
             aria-hidden="true"
             style={{
               position: "fixed",
