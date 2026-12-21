@@ -32,6 +32,7 @@ import { NextRequest } from 'next/server';
 import { sql } from '../lib/returning/db';
 import { assertDevDatabase } from './support/devDatabaseGuard';
 import { signSession, SESSION_COOKIE } from '../lib/auth';
+import { withAdultCookie } from './support/affirmAdult';
 import { setTier } from '../lib/tierLedger';
 import { WELFARE_JUDGE_SYSTEM } from '../lib/welfareGate';
 import { POST as divinePOST } from '../app/api/divine/route';
@@ -87,7 +88,7 @@ function request(opts: { userId?: number | null; body: Record<string, unknown> }
   const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
   usedIps.push(ip);
   const headers: Record<string, string> = { 'content-type': 'application/json', 'x-forwarded-for': ip };
-  if (opts.userId) headers.cookie = `${SESSION_COOKIE}=${signSession(opts.userId)}`;
+  headers.cookie = withAdultCookie(opts.userId ? `${SESSION_COOKIE}=${signSession(opts.userId)}` : undefined);
   return new NextRequest('http://localhost/api/divine', { method: 'POST', headers, body: JSON.stringify(opts.body) });
 }
 const baseBody = (over: Record<string, unknown> = {}) => ({

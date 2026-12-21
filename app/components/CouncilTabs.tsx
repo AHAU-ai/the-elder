@@ -14,6 +14,8 @@ import { LINEAGE_ARCHETYPES, ArchetypeCard } from '../../lib/archetypes';
 import OracleResponse from './OracleResponse';
 import CouncilMore from './CouncilMore';
 import CrisisHelpLink from './CrisisHelpLink';
+import ReadingInvitationNotice from './ReadingInvitationNotice';
+import invitationStyles from './ReadingInvitationNotice.module.css';
 import CrisisNotice from './CrisisNotice';
 import ReadingSegment from './ReadingSegment';
 import { startHeartbeatDrum, stopHeartbeatDrum, INQUIRY_BPM } from '../../lib/heartbeatDrum';
@@ -1249,6 +1251,9 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
 // ─── MAIN EXPORT ──────────────────────────────────────────────────────────────
 
 interface CouncilTabsProps {
+  readingConfirmed: boolean;
+  checkingReadingAccess: boolean;
+  onReadingConfirmed: (expiresAt: number) => void;
   lineage: LineageKey;
   soundEnabled?: boolean;
   pulse?: number;
@@ -1287,7 +1292,7 @@ interface CouncilTabsProps {
   onFireMutedChange?: (muted: boolean) => void;
 }
 
-export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange, initialInquiry, onSecondTelling, fireMuted, onFireMutedChange }: CouncilTabsProps) {
+export default function CouncilTabs({ readingConfirmed, checkingReadingAccess, onReadingConfirmed, lineage, soundEnabled = false, pulse = 0, onReturn, priorMythContext, signedIn, birthDate, hasMythStatement, figureContinue, isNewSeeker, onPulseChange, initialInquiry, onSecondTelling, fireMuted, onFireMutedChange }: CouncilTabsProps) {
   useElderPhase('council'); // a steady, low attention while seeker and Elder speak
   const [activeTab, setActiveTab] = useState<TabId>('council');
   const { t } = useLanguage();
@@ -1328,7 +1333,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
 
       <div style={{ maxWidth: 700, margin: '0 auto', padding: '0 20px 90px', position: 'relative', zIndex: 1 }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', padding: '38px 0 24px' }}>
+        <div className={invitationStyles.councilHeader}>
           <div style={{ fontSize: '0.62rem', letterSpacing: '0.4em', color: accent, textTransform: 'uppercase', marginBottom: 6 }}>
             {lin.tradition} &nbsp;·&nbsp; {lin.teacherTitle}
           </div>
@@ -1341,7 +1346,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
         </div>
 
         {/* Advanced tab strip — only shown once expanded */}
-        {showAdvanced && (
+        {readingConfirmed && showAdvanced && (
           <div style={{ display: 'flex', borderBottom: '1px solid rgba(212,168,67,0.16)', marginBottom: 28 }}>
             {[{ id: 'council' as TabId, label: t('council.title') }, ...advancedTabs].map(tab => (
               <button
@@ -1369,9 +1374,15 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
         {/* Was a hard instant swap between three unrelated tab trees --
             no shared fade at all. PhaseFade keyed per tab so each
             switch gets a fresh entrance. */}
-        {activeTab === 'mythology'  && <PhaseFade key="mythology"><MythologyTab  lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
-        {activeTab === 'archetypes' && <PhaseFade key="archetypes"><ArchetypesTab lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
-        {activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} initialInquiry={initialInquiry} onSecondTelling={onSecondTelling} onRegisterShare={setShareApi} /></PhaseFade>}
+        {!readingConfirmed && !checkingReadingAccess && (
+          <>
+            <p style={{ color: C.ash, textAlign: 'center', fontStyle: 'italic', margin: '0 0 14px' }}>{lin.lineageGreeting}</p>
+            <ReadingInvitationNotice onConfirmed={onReadingConfirmed} />
+          </>
+        )}
+        {readingConfirmed && activeTab === 'mythology'  && <PhaseFade key="mythology"><MythologyTab  lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
+        {readingConfirmed && activeTab === 'archetypes' && <PhaseFade key="archetypes"><ArchetypesTab lineage={lineage} onAsk={bumpFire} /></PhaseFade>}
+        {readingConfirmed && activeTab === 'council'    && <PhaseFade key="council"><CouncilTab    lineage={lineage} priorMythContext={priorMythContext} signedIn={signedIn} soundEnabled={soundEnabled} onAsk={bumpFire} birthDate={birthDate} hasMythStatement={hasMythStatement} figureContinue={figureContinue} isNewSeeker={isNewSeeker} initialInquiry={initialInquiry} onSecondTelling={onSecondTelling} onRegisterShare={setShareApi} /></PhaseFade>}
 
         {/* S1: one small "more" control near the fire now carries what the
             old deeper-paths toggle and the fire's corner sound button
@@ -1379,7 +1390,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
             Share (once this reading has a kept card). No feature is
             removed; the tab strip itself is unchanged once expanded. The
             control lives at this root so it persists across tab switches. */}
-        <CouncilMore
+        {readingConfirmed && <CouncilMore
           accent={accent}
           soundEnabled={soundEnabled}
           muted={fireMuted}
@@ -1387,7 +1398,7 @@ export default function CouncilTabs({ lineage, soundEnabled = false, pulse = 0, 
           onShowTab={(id) => { setShowAdvanced(true); setActiveTab(id); }}
           canShare={shareApi !== null}
           onShare={() => shareApi?.open()}
-        />
+        />}
 
         {/* Return */}
         <div style={{ textAlign: 'center', marginTop: 48 }}>

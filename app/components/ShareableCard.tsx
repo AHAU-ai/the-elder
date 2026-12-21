@@ -4,7 +4,8 @@
 //
 // Renders the seeker's chosen line as a downloadable/shareable PNG,
 // entirely client-side. The image itself is always composed and
-// rasterized locally — never uploaded. For a SIGNED-IN seeker only, the
+// rasterized locally — never uploaded. If a signed-in seeker explicitly
+// creates a hosted link, the
 // one quoted line + marker + voice + optional dedication (never the full
 // reading) is persisted behind a share id, so a viewer who opens the
 // shared link can leave a wordless glyph back (see /share/[id] and
@@ -272,6 +273,8 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dedicatedTo, setDedicatedTo] = useState('')
+  const [hostedLink, setHostedLink] = useState<string | null>(null)
+  const linkPending = useRef(false)
 
   // Depth: the card reads as a window looked THROUGH, not a picture pasted
   // behind text -- the same threshold-crossing metaphor already built into
@@ -405,7 +408,7 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
       const res = await fetch('/api/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ line, marker, voiceKey, dedicatedTo: dedicatedTo.trim(), provenance }),
+        body: JSON.stringify({ publishLink: true, line, marker, voiceKey, dedicatedTo: dedicatedTo.trim(), provenance }),
       })
       if (!res.ok) return null
       const data = await res.json()
@@ -500,13 +503,12 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
     setBusy(true)
     setError(null)
     try {
-      const [blob, shareUrl] = await Promise.all([renderPng(), createShareLink()])
+      const blob = await renderPng()
       if (!blob) throw new Error('no card element')
       const file = new File([blob], 'the-elder-reading.png', { type: 'image/png' })
-      const baseText = dedicatedTo.trim()
+      const text = dedicatedTo.trim()
         ? t('card.share_named', { name: dedicatedTo.trim() })
         : t('card.share_default')
-      const text = shareUrl ? `${baseText}\n${shareUrl}` : baseText
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: 'The Elder', text })
       } else {
@@ -516,6 +518,21 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
       // user cancelling the native share sheet also lands here; treat as silent
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleCreateHostedLink() {
+    if (linkPending.current || hostedLink) return
+    linkPending.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      const url = await createShareLink()
+      if (url) setHostedLink(url)
+      else setError('The link could not be created. Check that you are still signed in, then try again.')
+    } finally {
+      setBusy(false)
+      linkPending.current = false
     }
   }
 
@@ -531,10 +548,11 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'safe center',
         padding: 24,
         zIndex: 1000,
-        overflow: 'hidden',
+        overflowX: 'hidden',
+        overflowY: 'auto',
       }}
     >
       {/* the room the card is held in, not just the card itself -- a sparse
@@ -1283,7 +1301,7 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
       </div>
 
       {/* ── ACTIONS ──────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 30 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', flexShrink: 0, gap: 16, marginTop: 30 }}>
         <div style={{ position: 'relative' }}>
           {!busy && (
             <div style={{
@@ -1358,8 +1376,17 @@ export default function ShareableCard({ line, marker, voiceKey, signedIn = false
         </button>
       </div>
 
+      <div lang="en" style={{ color: C.bone, margin: '16px auto 0', maxWidth: '24rem', textAlign: 'center', flexShrink: 0 }}>
+        <p>Sharing the image does not publish a link. If you create a link, anyone with it can see the quote and any dedication.</p>
+        {signedIn && !hostedLink && <button type="button" disabled={busy} onClick={() => void handleCreateHostedLink()} style={{ color: C.bone, border: `1px solid ${C.smoke}`, background: C.obsidian, minHeight: 44, padding: '7px 12px', cursor: 'pointer' }}>Create link anyone can view</button>}
+        {hostedLink && <div role="status">
+          <p>Public link created. You can remove it in your Journal.</p>
+          <label>Copy the link <input value={hostedLink} readOnly onFocus={event => event.currentTarget.select()} style={{ width: '100%', padding: '8px', color: C.bone, background: C.obsidian, border: `1px solid ${C.smoke}` }} /></label>
+        </div>}
+      </div>
+
       {error && (
-        <div style={{ color: C.ember, fontSize: '0.75rem', marginTop: 14, fontStyle: 'italic' }}>
+        <div role="alert" style={{ color: C.ember, fontSize: '0.75rem', marginTop: 14, fontStyle: 'italic' }}>
           {error}
         </div>
       )}

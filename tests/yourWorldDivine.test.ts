@@ -1,3 +1,4 @@
+import { withAdultCookie } from './support/affirmAdult';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -71,7 +72,7 @@ test('real reading route: consented same-lineage recall, no change to crisis or 
       queries.length = 0;
       systems.length = 0;
       const response = await POST(new NextRequest('http://localhost/api/divine', { method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-forwarded-for': `192.0.2.${++ip}`, cookie: `elder_session=${signSession(1)}` },
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `192.0.2.${++ip}`, cookie: withAdultCookie(`elder_session=${signSession(1)}`) },
         body: JSON.stringify({ messages: [{ role: 'user', content: 'I am considering a change of work next spring.' }],
           lineageKey: 'norse', mode: 'reading', ...input }),
       }));

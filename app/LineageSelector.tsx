@@ -570,11 +570,13 @@ function NameItYourself({
 export default function LineageSelector({
   onSelect,
   skipActivation = false,
+  allowPersonalText = true,
 }: {
   onSelect: (key: LineageKey, thresholdQuestion: string | null) => void;
   /** First-time seeker: go straight from the tap into the council, with no
    *  crossing overlay and no /api/threshold call. See lib/lineageActivation.ts. */
   skipActivation?: boolean;
+  allowPersonalText?: boolean;
 }) {
   const { t } = useLanguage();
   const L = useLocalizedLineages();
@@ -899,15 +901,16 @@ export default function LineageSelector({
               margin: '0 auto',
             }}
           >
-            {t('selector.prompt_default')}
+            {allowPersonalText ? t('selector.prompt_default') : <span lang="en">Choose a lineage below.</span>}
           </div>
         </div>
 
         {/* The free-text box is the primary way in; the wheel is the
             second. NameItYourself swaps itself for LineageConfirm while a
             proposal is pending, so the confirm step appears here too. */}
-        <NameItYourself lineages={lineages} onSelect={handleSelect} />
+        {allowPersonalText && <NameItYourself lineages={lineages} onSelect={handleSelect} />}
 
+        {allowPersonalText && (
         <div
           aria-hidden="true"
           style={{
@@ -920,6 +923,7 @@ export default function LineageSelector({
         >
           {t('selector.or')}
         </div>
+        )}
 
         <div
           ref={ovalRef}

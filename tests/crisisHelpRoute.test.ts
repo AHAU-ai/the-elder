@@ -1,3 +1,4 @@
+import { withAdultCookie } from './support/affirmAdult';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -10,9 +11,9 @@ process.env.RATE_LIMIT_PER_DAY = '1';
 process.env.DATABASE_URL = 'postgresql://synthetic:synthetic@127.0.0.1:9/synthetic';
 const host = 'http://localhost:3000';
 
-function req(text: string, ip: string, extra = {}) {
+function req(text: string, ip: string, extra = {}, confirmed = true) {
   return new NextRequest(`${host}/api/divine`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...(confirmed ? { cookie: withAdultCookie() } : {}) },
     body: JSON.stringify({ messages: [{ role: 'user', content: text }], lineageKey: 'default', ...extra }),
   });
 }
@@ -47,9 +48,10 @@ test('crisis reply bypasses unavailable reading infrastructure without adding pa
   };
   try {
     const { POST } = await import('../app/api/divine/route');
+    process.env.ELDER_SESSION_SECRET = 'offline-age-fixture';
     delete process.env.DATABASE_URL; // use the deterministic local quota bucket
     delete process.env.ANTHROPIC_API_KEY;
-    let res = await POST(req(floorMatch, '192.0.2.3'));
+    let res = await POST(req(floorMatch, '192.0.2.3', {}, false));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     let result = await res.json();
@@ -93,7 +95,7 @@ test('crisis reply bypasses unavailable reading infrastructure without adding pa
     assert.deepEqual(requests, ['api.anthropic.com']);
   } finally {
     globalThis.fetch = savedFetch;
-    for (const name of ['DATABASE_URL','ANTHROPIC_API_KEY','ELDER_VOICE_KEEPER_OF_THE_FIRE']) {
+    for (const name of ['DATABASE_URL','ANTHROPIC_API_KEY','ELDER_VOICE_KEEPER_OF_THE_FIRE','ELDER_SESSION_SECRET']) {
       if (original[name] === undefined) delete process.env[name]; else process.env[name] = original[name];
     }
   }

@@ -1,3 +1,4 @@
+import { isSameOriginMutation } from '@/lib/requestOrigin';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUserId } from '@/lib/auth';
 import { createShareCard } from '@/lib/shareLedger';
@@ -6,6 +7,7 @@ import { MAX_LINE_CHARS, type CardQuote } from '@/lib/mythopoetics/cardConfig';
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
+  if (!isSameOriginMutation(req)) return NextResponse.json({ id: null }, { status: 403 });
   const userId = getSessionUserId(req);
   if (!userId || !process.env.DATABASE_URL) {
     return NextResponse.json({ id: null }, { status: 401 });
@@ -13,6 +15,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    // Older clients used this endpoint as a side effect of sharing an image.
+    if (body?.publishLink !== true) return NextResponse.json({ id: null }, { status: 400 });
     const line = typeof body?.line === 'string' ? body.line.trim() : '';
     const marker = typeof body?.marker === 'string' ? body.marker : '';
     const voiceKey = typeof body?.voiceKey === 'string' ? body.voiceKey : '';
