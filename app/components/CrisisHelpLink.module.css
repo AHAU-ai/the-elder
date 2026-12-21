@@ -18,5 +18,8 @@
   background: #1b2635;
   border: 1px solid #a2b2cb;
 }
+/* Step aside only while the door is mounted, including before hydration.
+   Once the door closes, help remains in the same place throughout the sitting. */
+body:has(:global(.portal-root)) .persistent { display: none; }
 .inline { color: #b8deff; }
 .persistent:focus-visible, .inline:focus-visible { outline: 3px solid #ffd17c; outline-offset: 3px; }
