@@ -1,3 +1,4 @@
+import { withAdultCookie } from './support/affirmAdult';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -19,12 +20,13 @@ test('a local SQL ledger fences simultaneous anonymous requests and never caches
     ...(seeker ? { body: JSON.stringify({ lineageKey: 'default', messages: [{ role: 'user', content: seeker }] }) } : {}),
   });
   const status = (cookie?: string) => req('/api/guest-reading', cookie);
-  const read = (cookie?: string, seeker = 'How do I know when to leave?') => req('/api/divine', cookie, seeker);
+  const read = (cookie?: string, seeker = 'How do I know when to leave?') => req('/api/divine', withAdultCookie(cookie), seeker);
   try {
     process.env.DATABASE_URL = 'postgresql://dummy:dummy@mock.test/db';
     process.env.ANTHROPIC_API_KEY = 'local-fake-key';
     process.env.ELDER_CORPUS_VERSION = 'offline-fixture-v1';
     process.env.RATE_LIMIT_PER_DAY = '30';
+    process.env.ELDER_SESSION_SECRET = 'offline-age-fixture';
     process.env.ELDER_GUEST_PREVIEW_ENABLED = 'true';
     process.env.ELDER_GUEST_PREVIEW_SECRET = 'local-fake-key-do-not-use-in-production';
     neonConfig.fetchEndpoint = 'https://mock.test/sql';

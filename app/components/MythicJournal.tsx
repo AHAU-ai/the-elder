@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import worldStyles from '@/app/your-world/world.module.css';
+import type { ShareCursor } from '@/lib/shareLedger';
 import type { LineageKey } from '../../lib/lineages';
 import { useLanguage } from '../../lib/i18n/LanguageContext';
 import { useLocalizedLineages } from '../../lib/i18n/useLocalizedLineages';
@@ -60,6 +61,8 @@ const C = {
   smoke:    '#a8916f',
 };
 
+const shareButtonStyle = { minHeight: 44, padding: '6px 12px', color: C.bone, border: `1px solid ${C.smoke}`, background: C.obsidian, borderRadius: 4, cursor: 'pointer' };
+
 export default function MythicJournal({ showWorld = false }: { showWorld?: boolean }) {
   const { t, tp, locale, intlLocale, languageName } = useLanguage();
   const L = useLocalizedLineages();
@@ -72,6 +75,11 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
   const [crossLineagePattern, setCrossLineagePattern] = useState<string | null>(null);
   const [readingCount, setReadingCount] = useState(0);
   const [shares, setShares] = useState<ShareSummary[] | null>(null);
+  const [shareCursor, setShareCursor] = useState<ShareCursor | null>(null);
+  const [confirmShareRemoval, setConfirmShareRemoval] = useState<string | null>(null);
+  const [shareAction, setShareAction] = useState<'remove' | 'more' | null>(null);
+  const shareLock = useRef(false);
+  const [shareNotice, setShareNotice] = useState<{ text: string; error?: boolean } | null>(null);
   // Which share ids have a response count higher than what this browser
   // last saw (elder_share_seen_<id> in localStorage) -- these get a flare
   // on this render only. The lighter half of "closing the loop visibly":
@@ -102,9 +110,13 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
             setCrossLineagePattern(d?.crossLineagePattern ?? null);
             setReadingCount(d?.readingCount ?? 0);
           }),
-          fetch('/api/share/mine').then(r => r.json()).then(d => {
+          fetch('/api/share/mine', { cache: 'no-store' }).then(r => {
+            if (!r.ok) throw new Error('Share history unavailable');
+            return r.json();
+          }).then(d => {
             const list: ShareSummary[] = d?.shares ?? [];
             setShares(list);
+            setShareCursor(d?.older ?? null);
             const fresh = new Set<string>();
             list.forEach(s => {
               const total = Object.values(s.responseCounts).reduce((a, b) => a + b, 0);
@@ -115,7 +127,7 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
               try { localStorage.setItem(key, String(total)); } catch { /* private mode — flares every visit instead of once; acceptable degrade */ }
             });
             setNewlyAnswered(fresh);
-          }).catch(() => setShares([])),
+          }).catch(() => { setShares([]); setShareNotice({ text: 'Shared links could not be loaded. Refresh this page to try again.', error: true }); }),
           fetch('/api/guided-journal').then(r => r.json()).then(d => setReflections(d?.entries ?? [])).catch(() => setReflections([])),
         ]).finally(() => setChecked(true));
       })
@@ -136,6 +148,50 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
       })
       .catch(() => {});
   }, [languageName]);
+
+  async function removePublicLink(id: string) {
+    if (shareLock.current) return;
+    shareLock.current = true;
+    setShareAction('remove');
+    setShareNotice(null);
+    try {
+      const res = await fetch(`/api/share/${encodeURIComponent(id)}`, { method: 'DELETE', cache: 'no-store' });
+      if (!res.ok || (await res.json()).ok !== true) throw new Error('Removal not confirmed');
+      setShares(previous => previous?.filter(share => share.id !== id) ?? []);
+      setConfirmShareRemoval(null);
+      try { localStorage.removeItem(`elder_share_seen_${id}`); } catch { /* private mode */ }
+      setShareNotice({ text: 'The public link and its reactions were removed.' });
+    } catch {
+      setShareNotice({ error: true, text: 'Removal could not be confirmed. Refresh your Journal before trying again.' });
+    } finally {
+      setShareAction(null);
+      shareLock.current = false;
+    }
+  }
+
+  async function loadOlderLinks() {
+    if (!shareCursor || shareLock.current) return;
+    shareLock.current = true;
+    setShareAction('more');
+    setShareNotice(null);
+    try {
+      const query = new URLSearchParams({ beforeId: shareCursor.id, beforeTime: shareCursor.time });
+      const res = await fetch(`/api/share/mine?${query}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Older shared links unavailable');
+      const data = await res.json();
+      const older: ShareSummary[] = data.shares ?? [];
+      setShares(previous => {
+        const existing = new Set(previous?.map(share => share.id));
+        return [...(previous ?? []), ...older.filter(share => !existing.has(share.id))];
+      });
+      setShareCursor(data.older ?? null);
+    } catch {
+      setShareNotice({ error: true, text: 'Older links could not be loaded. Try again.' });
+    } finally {
+      setShareAction(null);
+      shareLock.current = false;
+    }
+  }
 
   return (
     <div style={{
@@ -317,7 +373,7 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
               </div>
             )}
 
-            {shares !== null && shares.length > 0 && (
+            {shares !== null && (shares.length > 0 || shareCursor || shareNotice) && (
               <div style={{ marginTop: 48 }}>
                 <div style={{
                   fontSize: '0.56rem',
@@ -381,10 +437,19 @@ export default function MythicJournal({ showWorld = false }: { showWorld?: boole
                             </>
                           )}
                         </div>
+                        <div lang="en" style={{ marginTop: 10 }}>
+                          {confirmShareRemoval === s.id ? <div role="group" aria-label="Confirm public link removal">
+                            <p style={{ color: C.bone }}>Remove this link and its reactions? This cannot recall images people already saved.</p>
+                            <button type="button" disabled={shareAction !== null} onClick={() => void removePublicLink(s.id)} style={shareButtonStyle}>Remove link</button>{' '}
+                            <button type="button" disabled={shareAction !== null} onClick={() => setConfirmShareRemoval(null)} style={shareButtonStyle}>Cancel</button>
+                          </div> : <button type="button" disabled={shareAction !== null} onClick={() => { setConfirmShareRemoval(s.id); setShareNotice(null); }} style={shareButtonStyle}>Remove public link</button>}
+                        </div>
                       </div>
                     );
                   })}
                 </div>
+                {shareCursor && <button type="button" lang="en" disabled={shareAction !== null} onClick={() => void loadOlderLinks()} style={shareButtonStyle}>Load older public links</button>}
+                {shareNotice && <p lang="en" role={shareNotice.error ? 'alert' : 'status'} style={{ color: C.bone }}>{shareNotice.text}</p>}
               </div>
             )}
 

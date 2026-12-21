@@ -1,3 +1,4 @@
+import { adultAccessExpiry, adultAccessRequired } from '@/lib/adultAccess';
 import { guestPassId, guestPassStatus, guestPreviewEnabled, guestReply, reserveGuestPass, finishGuestPass, releaseGuestPass } from '@/lib/guestPreview';
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
@@ -250,6 +251,7 @@ export async function POST(req: NextRequest) {
   // An existing deterministic acute-risk match requires no service, session,
   // entitlement, quota, enabled voice, corpus, provenance or model call.
   if (sittingLexicalFloor(allSeekerTexts) === 'crisis') return crisisReply();
+  if (!adultAccessExpiry(req)) return adultAccessRequired();
 
   const authenticatedId = getSessionUserId(req);
   const guest = guestPreviewEnabled() && !authenticatedId;

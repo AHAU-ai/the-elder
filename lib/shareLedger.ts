@@ -23,6 +23,14 @@ import type { CardQuote } from './mythopoetics/cardConfig';
 
 const sql = neon(process.env.DATABASE_URL!);
 
+export const SHARE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function removeOwnedShare(ownerUserId: number, id: string): Promise<boolean> {
+  const rows = await sql`DELETE FROM share_card WHERE id = ${id} AND owner_user_id = ${ownerUserId} RETURNING id`;
+  // Existing FK share_response.share_card_id ON DELETE CASCADE removes reactions.
+  return rows.length === 1;
+}
+
 export interface ShareCardEntry {
   id: string;
   ownerUserId: number;
@@ -118,16 +126,27 @@ export async function getShareResponseCounts(shareCardId: string): Promise<Recor
   return counts;
 }
 
-/** All of a user's shares, newest-first, each with its response counts — for the Journal. */
-export async function getUserShares(ownerUserId: number, limit = 20): Promise<ShareWithResponses[]> {
-  const cards = await sql`
-    SELECT id, line, marker, created_at
+export interface ShareCursor { id: string; time: string; }
+
+/** Owner-only pages with a stable cursor even if an earlier card is removed. */
+export async function getUserShares(ownerUserId: number, before?: ShareCursor): Promise<{ shares: ShareWithResponses[]; older: ShareCursor | null }> {
+  const pageSize = 20;
+  const query = before ? sql`
+    SELECT id, line, marker, created_at, created_at::text AS cursor_time
+    FROM share_card
+    WHERE owner_user_id = ${ownerUserId} AND (created_at, id) < (${before.time}::timestamptz, ${before.id}::uuid)
+    ORDER BY created_at DESC, id DESC LIMIT ${pageSize + 1}
+  ` : sql`
+    SELECT id, line, marker, created_at, created_at::text AS cursor_time
     FROM share_card
     WHERE owner_user_id = ${ownerUserId}
-    ORDER BY created_at DESC
-    LIMIT ${limit}
+    ORDER BY created_at DESC, id DESC LIMIT ${pageSize + 1}
   `;
-  if (cards.length === 0) return [];
+  const rows = await query;
+  const cards = rows.slice(0, pageSize);
+  if (cards.length === 0) return { shares: [], older: null };
+  const last = cards[cards.length - 1];
+  const older = rows.length > pageSize ? { id: last.id, time: last.cursor_time } : null;
 
   // One batched query instead of one getShareResponseCounts() call per
   // card -- was up to `limit` (20) sequential round trips for a single
@@ -146,11 +165,11 @@ export async function getUserShares(ownerUserId: number, limit = 20): Promise<Sh
     countsByCard.set(r.share_card_id, counts);
   });
 
-  return cards.map((card: any) => ({
+  return { older, shares: cards.map((card: any) => ({
     id: card.id,
     line: card.line,
     marker: card.marker,
     createdAt: card.created_at,
     responseCounts: countsByCard.get(card.id) ?? {},
-  }));
+  })) };
 }

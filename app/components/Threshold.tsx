@@ -298,6 +298,23 @@ export default function Threshold({ showReception = false, guestState = null }: 
   // whose breath gate was skipped this tab (showReception=false) starts at
   // lineage-select; the signed-in fetches below redirect from there.
   const [phase,        setPhase]        = useState<Phase>(showReception ? 'threshold' : 'lineage-select');
+  const [ageExpiry, setAgeExpiry] = useState<number | null | 'checking'>('checking');
+  useEffect(() => {
+    let active = true;
+    fetch('/api/age-check', { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      .then(async response => response.ok ? (await response.json()).expiresAt : null)
+      .then(value => { if (active) setAgeExpiry(Number.isSafeInteger(value) && value > Date.now() ? value : null); })
+      .catch(() => { if (active) setAgeExpiry(null); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (typeof ageExpiry !== 'number') return;
+    const timer = window.setTimeout(() => setAgeExpiry(null), Math.max(0, ageExpiry - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [ageExpiry]);
+  const readingConfirmed = typeof ageExpiry === 'number' && ageExpiry > Date.now();
+  const checkingReadingAccess = ageExpiry === 'checking';
+
   // ── observability refs (anonymous, no PII) ──
   const _sid = useRef(typeof crypto !== 'undefined' ? crypto.randomUUID() : Math.random().toString(36).slice(2))
   const _t0  = useRef(Date.now())
@@ -813,6 +830,7 @@ export default function Threshold({ showReception = false, guestState = null }: 
   if (phase === 'council' && guestState === 'checking') return <CouncilTabsFallback />;
   if (phase === 'council' && guestState === 'available') {
     return <GuestReading initial="available" lineage={lineage} languageName={languageName}
+      readingConfirmed={readingConfirmed} checkingReadingAccess={checkingReadingAccess} onReadingConfirmed={setAgeExpiry}
       onReturn={() => setPhase('lineage-select')} />;
   }
 
@@ -852,6 +870,7 @@ export default function Threshold({ showReception = false, guestState = null }: 
         <Suspense fallback={<CouncilTabsFallback />}>
           <CouncilTabs
             lineage={lineage}
+            readingConfirmed={readingConfirmed} checkingReadingAccess={checkingReadingAccess} onReadingConfirmed={setAgeExpiry}
             soundEnabled={soundEnabled}
             pulse={firePulse}
             onPulseChange={setCouncilPulse}
@@ -1257,7 +1276,8 @@ export default function Threshold({ showReception = false, guestState = null }: 
           <RecallLetter letter={recallLetter} onDismiss={dismissRecallLetter} />
         )}
         <LineageSelector
-          skipActivation={memberDataSettled && shouldSkipActivation({ savedMythCount: savedMyths.length, hasCoreMythStatement: !!currentMythStatement })}
+          allowPersonalText={readingConfirmed}
+          skipActivation={!readingConfirmed || (memberDataSettled && shouldSkipActivation({ savedMythCount: savedMyths.length, hasCoreMythStatement: !!currentMythStatement }))}
           onSelect={(key, question) => {
             setLineage(key);
             _lin.current = key;

@@ -36,3 +36,11 @@ Copy .env.example to .env.local and fill in values.
 ## Saved-myth accounts
 
 Optional, offered only after a reading (`SaveMythPrompt`) — the app stays anonymous and frictionless without it. Requires `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, and `ELDER_SESSION_SECRET` all set; if any are missing, sign-in and myth persistence silently no-op rather than erroring (see `lib/auth.ts`, `lib/mythLedger.ts`). Run `DATABASE_URL=<url> node scripts/migrate-phase2-myth-accounts.mjs` once to create the tables.
+
+### Reading invitation and public policies
+
+`ELDER_SESSION_SECRET` also signs the 18+ self-attestation in the first-reading invitation. The reading routes fail closed without the configured secret, apart from the existing local acute-crisis response and independent crisis-help page. The cookie has a separate purpose from account sessions, is scoped to this host, expires within 24 hours, and carries no date of birth or account ID. Confirm the secret and normal cookie origin on both the intended public host and the isolated preview before release. Never substitute a sample value in production.
+
+Set `ELDER_POLICY_EFFECTIVE_DATE` to the actual date the approved Privacy and Terms pages go live (`YYYY-MM-DD`). Do not guess the publication date or enable checkout as part of this release.
+
+Before publishing this copy, confirm the sharing safeguards on the release build: downloading and native image sharing do not create a server link; only the separate explicit link action does; the Journal can remove links (including older ones); a different signed-in account cannot remove them; and re-opening the removed URL cannot recover the card or its reactions. The existing share-response FK in migration 005 must be present with its cascade. This branch adds no migration.

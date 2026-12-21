@@ -1,3 +1,4 @@
+import { adultAccessExpiry, adultAccessRequired } from '@/lib/adultAccess';
 import { getSessionUserId } from '@/lib/auth';
 import { guestPreviewEnabled } from '@/lib/guestPreview';
 import { NextRequest, NextResponse } from 'next/server';
@@ -167,6 +168,7 @@ const TIME_MEANINGS: Record<string, Record<string, string>> = {
 };
 
 export async function POST(req: NextRequest) {
+  if (!adultAccessExpiry(req)) return adultAccessRequired();
   // Anonymous openings use the static invocation; the one model reading
   // is issued by /api/divine under the guest pass.
   if (guestPreviewEnabled() && !getSessionUserId(req)) return NextResponse.json({ staticOpening: true }, { status: 403 });

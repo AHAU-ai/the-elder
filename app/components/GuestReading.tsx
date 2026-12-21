@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import CrisisHelpLink from './CrisisHelpLink';
+import ReadingInvitationNotice from './ReadingInvitationNotice';
 import styles from './GuestReading.module.css';
 import type { GuestState } from '../../lib/guestPreview';
 
 type Mode = GuestState | 'preview' | 'support' | 'crisis';
 
-export default function GuestReading({ initial, lineage, languageName, onReturn }: {
+export default function GuestReading({ initial, lineage, languageName, onReturn, readingConfirmed = false, checkingReadingAccess = false, onReadingConfirmed }: {
   initial: GuestState; lineage?: string; languageName?: string; onReturn?: () => void;
+  readingConfirmed?: boolean; checkingReadingAccess?: boolean; onReadingConfirmed?: (expiresAt: number) => void;
 }) {
   const [mode, setMode] = useState<Mode>(initial);
   const [offering, setOffering] = useState('');
@@ -23,7 +25,7 @@ export default function GuestReading({ initial, lineage, languageName, onReturn 
   }, [mode]);
 
   async function consult() {
-    if (lock.current || !lineage || !offering.trim()) return;
+    if (lock.current || !readingConfirmed || !lineage || !offering.trim()) return;
     lock.current = true;
     setLoading(true);
     try {
@@ -65,9 +67,11 @@ export default function GuestReading({ initial, lineage, languageName, onReturn 
       {mode === 'available' && <form className={styles.form} onSubmit={e => { e.preventDefault(); void consult(); }}>
         <p>One opening passage is offered as a guest. It stays on this screen and isn't saved to a reading history.</p>
         <p className={styles.notice}>The Elder is an AI myth guide, not a source of medical advice or emergency support.</p>
-        <label htmlFor="guest-offering">What are you living through?</label>
-        <textarea id="guest-offering" value={offering} onChange={e => setOffering(e.target.value)} maxLength={2000} rows={4} required />
-        <button className={styles.button} disabled={loading || !offering.trim()}>{loading ? 'Preparing your opening…' : 'Receive the opening'}</button>
+        {readingConfirmed ? <>
+          <label htmlFor="guest-offering">What are you living through?</label>
+          <textarea id="guest-offering" value={offering} onChange={e => setOffering(e.target.value)} maxLength={2000} rows={4} required />
+          <button className={styles.button} disabled={loading || !offering.trim()}>{loading ? 'Preparing your opening…' : 'Receive the opening'}</button>
+        </> : !checkingReadingAccess && onReadingConfirmed && <ReadingInvitationNotice onConfirmed={onReadingConfirmed} />}
       </form>}
       {mode === 'preview' && <div className={styles.passage}>{text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}</div>}
       {mode === 'used' && <p className={styles.lead}>Your guest opening has already been used in this browser. There isn't a saved copy to return to.</p>}

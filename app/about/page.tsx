@@ -1,3 +1,4 @@
+import PolicyLinks from '../components/PolicyLinks';
 // app/about/page.tsx
 // Route: /about — canonical, third-person Purpose Statement.
 
@@ -59,6 +60,7 @@ export default function AboutPage() {
             If you speak for a tradition, start here
           </a>
         </div>
+        <PolicyLinks />
       </div>
     </main>
   );

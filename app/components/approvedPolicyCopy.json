@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "title": "The Elder: Privacy notice",
+    "intro": "What The Elder handles when you visit, sign in, ask for a reading or share a card.",
+    "sections": [
+      {
+        "heading": "Who is responsible",
+        "paragraphs": [
+          "The Elder is operated by Jesse Barber, based in Narragansett, Rhode Island. For privacy requests, contact info@the-elder.dev."
+        ]
+      },
+      {
+        "heading": "Readings and related features",
+        "paragraphs": [
+          "When you ask for a reading, The Elder sends what you submit and relevant reading context to Anthropic to generate and check the response. The Elder does not automatically save a free reading to your account history. The AI processing still takes place. If your browser still holds a date of birth saved by The Elder, it may be sent to The Elder and used to personalize a reading. Avoid sharing names, contact details or sensitive information that the reading does not need."
+        ]
+      },
+      {
+        "heading": "Sign-in and browser storage",
+        "paragraphs": [
+          "If you request a sign-in link, we use your email address to identify your account and send the link through Resend. The link can be used for 15 minutes. Your browser can remain signed in for up to 180 days, unless you sign out sooner. Signing out does not delete your account or information already stored with us. We store preferences, such as your language, in your browser. If you arrive through a referral link, we may keep the referral code in a browser cookie for up to 90 days and record it if you create an account. Clearing this site’s data in your browser removes local information, not records already stored with us."
+        ]
+      },
+      {
+        "heading": "Sharing cards",
+        "paragraphs": [
+          "Downloading or sharing the card image does not create a hosted link on The Elder. If you are signed in and choose “Create link anyone can view,” anyone with that link can see the shared quote and any dedication you add. The Elder can count opens and store reactions. In your Journal, you can choose “Remove public link” to remove the card and its reactions from The Elder’s hosted link. This does not recall images or copies that other people have saved or forwarded, or erase backups."
+        ]
+      },
+      {
+        "heading": "Service providers and retention",
+        "paragraphs": [
+          "The Elder uses Vercel for hosting, Neon for database storage, Resend for sign-in email, and Anthropic for AI processing. We use request information such as IP addresses to limit abuse and may use diagnostic information to investigate problems. Our database provider keeps a short history of database changes for restoring data. Information may remain in backups, provider systems, or copies others have made. The life of a browser cookie or sign-in link is not a deletion deadline for server records."
+        ]
+      },
+      {
+        "heading": "Privacy requests and age",
+        "paragraphs": [
+          "Contact info@the-elder.dev to ask about your information or request a copy or deletion. The Elder is for people aged 18 and older. If you believe someone under 18 has shared personal information with The Elder, contact us at that address."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "The Elder: Terms of use",
+    "intro": "The rules for using The Elder while new membership purchases are closed.",
+    "sections": [
+      {
+        "heading": "Who these terms are with",
+        "paragraphs": [
+          "These terms apply to The Elder, operated by Jesse Barber, based in Narragansett, Rhode Island. For help, contact info@the-elder.dev."
+        ]
+      },
+      {
+        "heading": "What The Elder offers",
+        "paragraphs": [
+          "The Elder generates mythic stories for personal reflection. Responses can be wrong. They do not speak for a living tradition and are not medical, legal or financial advice. The Elder is not an emergency service."
+        ]
+      },
+      {
+        "heading": "Who can use The Elder",
+        "paragraphs": [
+          "You must be at least 18 to use The Elder. The site does not currently verify your age. Use The Elder lawfully. Do not try to access someone else’s account or use the service to harm others."
+        ]
+      },
+      {
+        "heading": "What you submit or share",
+        "paragraphs": [
+          "Only submit content you have the right to share. You allow The Elder and the service providers it uses to process what you submit as needed to provide the features you use. If you choose to create a hosted link for a card, you allow The Elder to display that card to anyone with its link. Do not include someone else’s private information in a card."
+        ]
+      },
+      {
+        "heading": "Membership",
+        "paragraphs": [
+          "New membership purchases are closed. These terms cover use of the site while purchases are closed. If membership purchases open, the price and billing terms will be shown before you subscribe."
+        ]
+      },
+      {
+        "heading": "Changes and questions",
+        "paragraphs": [
+          "Questions about these terms can go to info@the-elder.dev. See the Privacy notice for information about personal data."
+        ]
+      }
+    ]
+  }
+}
