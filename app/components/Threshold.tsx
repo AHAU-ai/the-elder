@@ -378,6 +378,9 @@ export default function Threshold({ showReception = false, guestState = null }: 
   const [questioningTurnCount, setQuestioningTurnCount] = useState<number>(0);
 
   const [soundEnabled, setSoundEnabled] = useState(true);
+  // S1: the council phase's runtime fire mute, lifted here so the "more"
+  // control in CouncilTabs and the hoisted FireAtmosphere share one state.
+  const [councilMuted, setCouncilMuted] = useState(false);
   const [firePulse, setFirePulse] = useState(0);
   // Progressive-immersion, council-boundary unification: CouncilTabs no
   // longer owns its own FireAtmosphere -- it reports its own pulse
@@ -838,7 +841,7 @@ export default function Threshold({ showReception = false, guestState = null }: 
             longer renders its own FireAtmosphere; it reports its own pulse
             contribution (tab-switch bumps) up via onPulseChange instead,
             which feeds this single instance's pulse during this phase. */}
-        <FireAtmosphere soundEnabled={soundEnabled} intensity={fireIntensity} pulse={councilPulse} />
+        <FireAtmosphere soundEnabled={soundEnabled} intensity={fireIntensity} pulse={councilPulse} muted={councilMuted} onMutedChange={setCouncilMuted} hideMuteButton />
         {/* The wordless door to the Fire Meditation, beside the fireside chat. */}
         <EmberDoor />
         <PhaseFade key="council">
@@ -859,19 +862,6 @@ export default function Threshold({ showReception = false, guestState = null }: 
             hasMythStatement={!!currentMythStatement}
             figureContinue={figureContinue}
             isNewSeeker={!currentMythStatement && !savedMyths.some(m => m.lineageKey === lineage)}
-            initialInquiry={secondTellingInquiry ?? undefined}
-            onSecondTelling={(inquiry) => {
-              // C4: back to the wheel with only the inquiry. The session
-              // that just told it unmounts here, so the next lineage's
-              // telling starts with an empty history and no prior context
-              // -- a separate reading by construction, never a blend.
-              setSecondTellingInquiry(inquiry || null);
-              setFigureContinue(false);
-              setPriorMythContext('');
-              setContinuingMyth(null);
-              setCouncilPulse(0);
-              setPhase('lineage-select');
-            }}
           />
         </Suspense>
         </PhaseFade>

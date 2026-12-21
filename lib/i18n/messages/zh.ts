@@ -249,6 +249,8 @@ export const zh: Messages = {
   'council.rekindle': "重新点燃火焰",
   'council.speak_own_instead': "改为提出我自己的问题",
   'council.deepen': "深入这个神话",
+  'council.continue': "继续",
+  'council.more': "更多",
   'council.ask_question': "提一个问题",
   'council.back': "返回",
   'council.or_choose': "或从其他人带到火前的问题中选择",

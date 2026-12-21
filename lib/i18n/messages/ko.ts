@@ -251,6 +251,8 @@ export const ko: Messages = {
   'council.rekindle': "불 다시 지피기",
   'council.speak_own_instead': "대신 내 물음을 말하기",
   'council.deepen': "이 신화 깊이 들어가기",
+  'council.continue': "계속",
+  'council.more': "더 보기",
   'council.ask_question': "물음 던지기",
   'council.back': "뒤로",
   'council.or_choose': "또는 다른 이들이 불에 가져온 물음 중에서 고르기",

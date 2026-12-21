@@ -248,6 +248,8 @@ export const da: Messages = {
   'council.rekindle': "Tænd ilden påny",
   'council.speak_own_instead': "Stil i stedet mit eget spørgsmål",
   'council.deepen': "Uddyb denne myte",
+  'council.continue': "Fortsæt",
+  'council.more': "Mere",
   'council.ask_question': "Stil et spørgsmål",
   'council.back': "Tilbage",
   'council.or_choose': "Eller vælg blandt spørgsmål, andre har båret til ilden",

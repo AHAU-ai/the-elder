@@ -248,6 +248,8 @@ export const es: Messages = {
   'council.rekindle': "Reavivar el fuego",
   'council.speak_own_instead': "Formular mi propia pregunta",
   'council.deepen': "Profundizar este mito",
+  'council.continue': "Continuar",
+  'council.more': "Más",
   'council.ask_question': "Hacer una pregunta",
   'council.back': "Atrás",
   'council.or_choose': "O elige entre preguntas que otros han llevado al fuego",
