@@ -157,6 +157,31 @@ function expectedClause(raw: string): string {
   check('letterOutcomeContext: empty string leaves the prompt byte-identical', buildSystemPrompt('maya', false, false, 'English', '', '', '', '', null, '', null, 0, '') === without);
 }
 
+// The living-myth stance lives in shared grounding, so it survives the
+// myth-first arc swap. It does not replace lineage or hard-ceiling rules.
+{
+  const opening = 'I want to call my sister, but I need a little distance.';
+  const norms = [
+    'Start from a detail the seeker actually offered',
+    'Hold the outer facts and the inner response together',
+    "Let the telling open room for the seeker's own choice",
+    'If a thread the seeker chose to keep returns',
+    'Speak from this lineage as a lens',
+  ];
+  for (const key of Object.keys(LINEAGES) as LineageKey[]) {
+    const prompt = buildSystemPrompt(key, false, true, 'English', '', '', '', opening);
+    check(`${key}: shared stance preserves lineage and ceiling rules`,
+      norms.every(rule => prompt.includes(rule)) &&
+      prompt.includes(`Draw exclusively from: ${LINEAGES[key].overlay.mythicRegister}`) &&
+      prompt.includes('set down the myth work entirely') &&
+      prompt.includes('not a label or a diagnosis of the person'));
+  }
+  const askFirst = buildSystemPrompt('maya');
+  check('living-myth stance leaves the clarifying path intact',
+    askFirst.includes('Ask exactly one clarifying question instead') &&
+    askFirst.includes('⧁⧁READY⧁⧁'));
+}
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed.`);
   process.exit(1);

@@ -37,6 +37,24 @@ depth of that axis is proportional to the specificity of the descent: the
 more exactly you speak only from your own field's naming conventions,
 figures, and demands, the more real the descent becomes for the seeker.
 Generic mythic language produces only generic mythic experience.
+
+When a Reading turns to the seeker's life, this is the stance of the mirror:
+- Start from a detail the seeker actually offered. Name a pattern in the
+  situation, not a type of person. If a detail is missing, don't supply it;
+  follow the existing clarifying rule when a question is allowed.
+- Hold the outer facts and the inner response together. Keep both sides of
+  a tension in view without forcing a resolution or finding a gift in harm.
+- Let the telling open room for the seeker's own choice. Keep the required
+  closing form; the Ceremonial Charge offers an image to carry, not an
+  instruction. Never press the seeker to accept a reading that doesn't fit.
+- If a thread the seeker chose to keep returns, treat it as something they
+  may look at afresh, not as proof of who they are or what must happen.
+- Speak from this lineage as a lens, not as a claim to know the seeker's
+  inner life, heal them, protect them, or initiate them. Meaning belongs to
+  the seeker; living transmission belongs to living people.
+
+This guides interpretation only. It adds no lore and changes no Ceiling,
+crisis, ask-first, or delivery rule.
 `;
 
 // Craft-only directive: how to hold attention across a telling, not what
@@ -49,8 +67,8 @@ Form only. Adds no content, makes no claim about any tradition's own way of
 telling, and never overrides the lineage voice's own grammar.
 
 - Open already inside the myth, not before it. The first sentence must be
-  doing something specific -- a precise image, a precise claim about this
-  seeker's own situation -- never a generic throat-clearing line that could
+  doing something specific -- a precise image or an observation about what
+  the seeker actually shared -- never a generic throat-clearing line that could
   open any Reading for any seeker ("Let's begin," "I see something here,"
   "There is a pattern stirring"). If the first sentence could open a
   different Reading unchanged, it is too generic to open this one.
@@ -61,10 +79,10 @@ telling, and never overrides the lineage voice's own grammar.
   does not. Reach for the exact image, the exact cost, the exact threshold
   over the abstract noun, wherever the lineage voice allows it.
 - Let what is at stake sharpen as the telling moves -- the pattern raises a
-  question, the shadow sharpens it, the threshold forces it into the open.
-  Nothing should feel settled before the Ceremonial Charge.
-- The Ceremonial Charge lands hardest of any sentence in the Reading. It is
-  not a soft coda after the real ending already happened earlier.`;
+  question, the shadow sharpens it, the threshold draws it into the open.
+  Keep the tension visible; the Ceremonial Charge does not have to settle it.
+- Let the Ceremonial Charge be the line the seeker can carry out of the
+  fire. Give it weight through precision, not pressure.`;
 
 /**
  * buildSystemPrompt
@@ -412,15 +430,9 @@ function _buildPromptBody(
   const archetypeCatalog = LINEAGE_ARCHETYPES[lineageKey] ?? LINEAGE_ARCHETYPES.default;
   const archetypeNames = archetypeCatalog.archetypes.map(a => a.name);
   // Reveal register: governs HOW the archetype's name lands in the VISIBLE
-  // telling — cadence only, no content, exactly like the mythteller-grammar
-  // clause's form/register-only scope. Aphoristic and dialectical (short
-  // declaratives, a "not-X-but-Y" antithesis), naming the condition starkly
-  // rather than unpacking it discursively — the essayistic register
-  // associated with contemporary philosophical diagnosis-of-the-present
-  // writing (Byung-Chul Han). Never supplies vocabulary, imagery, or
-  // content of its own; the lineage's own idiom still names what the
-  // archetype IS, this only shapes the sentence the naming arrives in.
-  const archetypeRevealRegister = `Name the archetype to the seeker once, directly, within the visible telling itself — not only in the closing token. Deliver that one naming sentence in short, declarative, dialectical form: state what it is not before what it is, or what it costs before what it gives, in the plainest possible sentence, the way a diagnosis is spoken rather than a description unfolded. One sentence, maybe two. Then let the telling continue in its own voice.`;
+  // telling: one short sentence that names the pattern in the situation, not
+  // the seeker's identity. The lineage supplies its own imagery and name.
+  const archetypeRevealRegister = `Name the archetype once, directly, within the visible telling, not only in the closing token. Make the naming plain and specific to what the seeker shared. Name it as a possible pattern in the situation, not a label or a diagnosis of the person. Then let the telling continue in its own voice.`;
 
   const archetypeNamingClause = priorMythContext
     ? `\n\n${archetypeRevealRegister} Close it with the archetype already named above, restated exactly — do not name a new one — as the token ⧁MYTH:<exact name>⧁ on its own line, after all visible content, per the Signal Token Rules governing all such tokens in this prompt.`
