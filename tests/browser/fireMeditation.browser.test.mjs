@@ -1,21 +1,21 @@
 /**
  * fireMeditation.browser.test.mjs -- the Fire Meditation (/fire-meditation), the
  * wordless room beside the Fireside Chat, and the doors to it, in a REAL
- * browser against a real `next dev` server. No database is needed.
+ * browser against a local production build. No live database is needed.
  *
  * Proves, in a browser:
- *   - the room shows no words at all (no letters in its visible text), no timer
- *     and no counter, and the language control steps aside there but is present
- *     on the front page;
+ *   - the room shows no words beyond the persistent crisis-help link; the
+ *     logo, frame, and language control step aside only in the room;
  *   - the way out is a quiet glyph, named for assistive tech, and Escape does
  *     the same: both return to the front room (/);
  *   - the screen wake lock is requested, and is taken back after the browser
  *     releases it (a stubbed Wake Lock API, so it runs headless);
- *   - the wordless calm door reaches the room from the front room (the age
- *     beat that follows the reception), with no visible text of its own.
+ *   - the labeled cold-start door link and the existing wordless calm door
+ *     both take the visitor to the same room.
  *
  * NOT run in CI (needs Chrome and a dev server). Setup:
  *   npm i --no-save playwright-core
+ *   DATABASE_URL=postgresql://stub:stub@127.0.0.1:1/elder_stub npm run build
  *   npm run test:fire-meditation-browser
  */
 import { spawn, execFileSync } from 'node:child_process';
@@ -43,13 +43,15 @@ const check = (name, cond) => { if (cond) console.log(`  ok  ${name}`); else { c
 
 function startServer(port) {
   const env = { ...process.env, ANTHROPIC_API_KEY: 'test-key-not-used', ELDER_SESSION_SECRET: 'fire-meditation-browser-test', ELDER_CORPUS_VERSION: 'test-corpus', NEXT_TELEMETRY_DISABLED: '1' };
-  const child = spawn(process.execPath, [path.join('node_modules', 'next', 'dist', 'bin', 'next'), 'dev', '-p', String(port)], { env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+  const child = spawn(process.execPath, [path.join('node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-H', '127.0.0.1', '-p', String(port)], { env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
   let log = '';
   child.stdout.on('data', (d) => { log += d; });
   child.stderr.on('data', (d) => { log += d; });
   const ready = new Promise((resolve, reject) => {
-    const t = setInterval(() => { if (/Ready in/.test(log)) { clearInterval(t); resolve(); } }, 300);
-    setTimeout(() => { clearInterval(t); reject(new Error('dev server did not become ready:\n' + log.slice(-800))); }, 120_000);
+    const t = setInterval(() => {
+      if (/Ready in/.test(log)) { clearInterval(t); clearTimeout(deadline); resolve(); }
+    }, 300);
+    const deadline = setTimeout(() => { clearInterval(t); reject(new Error('local server did not become ready:\n' + log.slice(-800))); }, 30_000);
   });
   const stop = () => {
     try {
@@ -57,7 +59,7 @@ function startServer(port) {
       else process.kill(-child.pid);
     } catch { /* already gone */ }
   };
-  return { ready, stop, base: `http://localhost:${port}` };
+  return { ready, stop, base: `http://127.0.0.1:${port}` };
 }
 
 // A stand-in Wake Lock API that records requests and lets the test release a lock.
@@ -85,12 +87,24 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 900 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(WAKE_LOCK_STUB);
   const page = await ctx.newPage();
+  await ctx.route('**/*', r => {
+    const url = new URL(r.request().url());
+    if (url.origin !== server.base) return r.abort();
+    if (url.pathname.startsWith('/api/')) {
+      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    }
+    return r.continue();
+  });
 
   // ---- the room itself
   console.log('the room');
   await page.goto(server.base + '/fire-meditation', { waitUntil: 'load', timeout: 120_000 });
   await page.waitForTimeout(2500);
-  const visible = await page.evaluate(() => document.body.innerText);
+  const visible = await page.locator('main').innerText();
+  check('the global watermark is hidden here', !(await page.locator('[data-elder-watermark]').isVisible()));
+  check('the ornamental frame is hidden here', !(await page.locator('.elder-frame').isVisible()));
+  const help = page.getByRole('link', { name: 'Get crisis help' });
+  check('crisis help remains visible and direct', await help.isVisible() && await help.getAttribute('href') === '/crisis-help.html');
   check('no words in the visible text', !/\p{L}/u.test(visible));
   check('no digits (no timer, no counter)', !/\d/.test(visible));
   check('the language control steps aside', (await page.locator('.elder-lang').count()) === 0);
@@ -121,17 +135,21 @@ try {
   await page.waitForTimeout(2000);
   check('the language control is present on the front page', (await page.locator('.elder-lang').count()) === 1);
 
+  // ---- the labeled, direct door from a cold start
+  const entry = page.getByRole('link', { name: 'Sit with the fire in silence' });
+  await entry.waitFor();
+  await entry.click();
+  await page.waitForURL(server.base + '/fire-meditation');
+  check('the labeled door opens the meditation without an onboarding step', true);
+
   // ---- the door from the front room
-  console.log('the door from the front room');
-  await page.goto(server.base + '/', { waitUntil: 'load', timeout: 120_000 });
-  await page.waitForTimeout(4000);
-  await page.mouse.click(900 / 2, 900 * 0.51);
-  const skip = page.getByText('Skip', { exact: false }).first();
-  await skip.waitFor({ timeout: 90_000 });
-  await skip.click();
+  console.log('the wordless door from the council');
+  await page.goto(server.base + '/', { waitUntil: 'load' });
+  await page.locator('.portal-skip.is-in').click();
+  await page.getByRole('button', { name: 'Enter without a lineage' }).click();
   const door = page.locator('a.ember-door');
   await door.waitFor({ timeout: 30_000 });
-  check('a calm door is at the front room', (await door.count()) === 1);
+  check('a calm door is in the council', (await door.count()) === 1);
   check('the door carries no visible text', ((await door.innerText()) || '').trim() === '');
   check('the door is named for assistive tech', ((await door.getAttribute('aria-label')) || '').length > 0);
   await door.click();

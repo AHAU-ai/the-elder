@@ -45,6 +45,8 @@
 // tuning in lib/portalCrossing.ts.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { FIRE_MEDITATION_ROUTE } from '../../lib/fireMeditation';
 import { TRANSITION_MS } from '../../lib/transitions';
 import { BREATH_CYCLE_MS } from '../../lib/breathTiming';
 import {
@@ -117,9 +119,9 @@ export interface DoorLayout { dw: number; dh: number; cy: number; textTop: numbe
 
 function computeLayout(w: number, h: number, textH: number): DoorLayout {
   const compact = h < COMPACT_BELOW_H;
-  // The sound control sits in the top corner: on narrow or short screens the
-  // narration starts below it so the two can never overlap.
-  const soundClear = compact ? 52 : w < 640 ? 68 : 0;
+  // On narrow or short screens reserve the stacked sound and crisis controls
+  // before the centered narration, which can extend to both corners.
+  const soundClear = compact ? 97 : w < 640 ? 139 : 0;
   const textTop = Math.round(Math.max(TEXT_TOP_MIN, h * 0.055, soundClear));
   const top = textTop + textH + TEXT_GAP;
   const bottom = compact ? BOTTOM_RESERVE_COMPACT : BOTTOM_RESERVE;
@@ -1265,32 +1267,31 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
         }
         .portal-hit:focus-visible { outline: 1px dashed rgba(200,147,58,0.7); outline-offset: 4px; }
 
-        .portal-skip {
-          position: absolute; z-index: 4; bottom: 30px; left: 50%;
-          transform: translateX(-50%);
-          font-family: 'Inter', Arial, sans-serif; font-size: 15px; letter-spacing: 0.22em;
-          color: rgb(calc(142 + 70 * var(--skipboost)), calc(160 + 62 * var(--skipboost)), calc(180 + 52 * var(--skipboost)));
-          background: rgba(6,8,11, calc(0.55 + 0.33 * var(--skipboost)));
-          border: 1px solid rgba(142,160,180,0.32); border-radius: 4px;
-          padding: 10px 22px; cursor: pointer; white-space: nowrap;
-          opacity: 0; pointer-events: none;
-          transition: opacity 1.2s ease;
+        .portal-actions {
+          position: absolute; z-index: 4; bottom: max(26px, env(safe-area-inset-bottom));
+          left: 12px; right: 12px;
+          display: flex; justify-content: center; align-items: center; gap: 8px;
+          pointer-events: none;
         }
-        .portal-skip.is-in { opacity: var(--skipop); pointer-events: auto; }
-        /* A signed-in member's two ways past the door, side by side. */
-        .portal-bypass-row {
-          position: absolute; z-index: 4; bottom: 30px; left: 0; right: 0;
-          display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-          padding: 0 3vw;
-          opacity: 0; pointer-events: none;
-          transition: opacity 1.2s ease;
+        .portal-skip, .portal-meditation {
+          display: inline-flex; min-height: 44px; min-width: 0; max-width: 300px;
+          align-items: center; justify-content: center;
+          font: 500 13px/1.3 'Inter', Arial, sans-serif;
+          letter-spacing: .06em; text-align: center;
+          color: #b2c0ce; background: rgba(6,8,11,.66);
+          border: 1px solid rgba(142,160,180,.32); border-radius: 4px;
+          padding: 6px 12px; cursor: pointer;
         }
-        .portal-bypass-row.is-in { opacity: var(--skipop); pointer-events: auto; }
-        .portal-bypass-row .portal-skip {
-          position: static; transform: none; opacity: 1; pointer-events: auto;
-          font-size: 13px; letter-spacing: 0.18em; padding: 10px 14px;
+        .portal-skip { visibility: hidden; opacity: 0; transition: opacity 1.2s ease; }
+        .portal-skip.is-in { visibility: visible; opacity: var(--skipop); pointer-events: auto; }
+        .portal-meditation {
+          color: #e8c97a; border-color: rgba(232,201,122,.35);
+          pointer-events: auto; text-decoration: none;
         }
-        .portal-skip:focus-visible { outline: 1px dashed rgba(200,147,58,0.7); outline-offset: 3px; }
+        .portal-meditation:hover { border-color: #e8c97a; }
+        .portal-skip:focus-visible, .portal-meditation:focus-visible {
+          outline: 2px solid #e8c97a; outline-offset: 3px;
+        }
 
         /* The sound control: always reachable, always honest about its state. */
         .portal-sound {
@@ -1313,6 +1314,11 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
         .portal-sound[data-state="locked"] .portal-sound-dot { background: #c8933a; animation: portalSoundWake 2.4s ease-in-out infinite; }
         @keyframes portalSoundWake { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
         .portal-root[data-compact="true"] .portal-sound { top: 8px; left: 8px; min-height: 36px; padding: 0 12px; }
+        body:has(.portal-root[data-compact="true"]) [data-elder-crisis-link] {
+          top: max(48px, calc(env(safe-area-inset-top) + 40px));
+          left: max(8px, env(safe-area-inset-left));
+          font-size: .65rem;
+        }
 
         .portal-bloom {
           position: absolute; inset: 0; z-index: 5; pointer-events: none;
@@ -1332,14 +1338,17 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
         }
         .portal-root[data-compact="true"] .portal-hint-word { padding-left: 0; }
         @media (max-width: 420px) {
-          .portal-bypass-row { gap: 8px; }
-          .portal-bypass-row .portal-skip { font-size: 12px; letter-spacing: 0.1em; padding: 9px 10px; }
+          .portal-actions { gap: 6px; }
+          .portal-skip, .portal-meditation { font-size: 12px; padding-inline: 8px; }
         }
-        .portal-root[data-compact="true"] .portal-bypass-row {
-          left: auto; right: 6vw; padding: 0; bottom: 26px;
+        .portal-root[data-compact="true"] .portal-actions {
+          left: 34vw; right: 4vw; justify-content: flex-end;
         }
-        .portal-root[data-compact="true"] .portal-skip {
-          left: auto; right: 6vw; transform: none; bottom: 26px;
+        @media (max-width: 450px) and (max-height: 539px) {
+          .portal-root[data-compact="true"] .portal-hint { display: none; }
+          .portal-root[data-compact="true"] .portal-actions {
+            left: 12px; right: 12px; justify-content: center;
+          }
         }
 
         /* Reduced motion: the room holds still (animations on aria-hidden
@@ -1444,24 +1453,25 @@ export default function PortalGate({ onCross, onDone, onSkip, onBypass, member }
             {soundState === 'on' ? t('portal.sound_on') : soundState === 'off' ? t('portal.sound_off') : t('portal.sound_locked')}
           </button>
 
-          {member ? (
-            <div className={'portal-bypass-row' + (bypassShown ? ' is-in' : '')}>
-              <button type="button" className="portal-skip" onClick={() => bypass(false)}>
-                {t('portal.bypass')} &nbsp;&rsaquo;
+          <div className="portal-actions">
+            {member ? (
+              <>
+                <button type="button" className={'portal-skip' + (bypassShown ? ' is-in' : '')} onClick={() => bypass(false)}>
+                  {t('portal.bypass')} &rsaquo;
+                </button>
+                <button type="button" className={'portal-skip' + (bypassShown ? ' is-in' : '')} onClick={() => bypass(true)}>
+                  {t('portal.bypass_always')} &rsaquo;
+                </button>
+              </>
+            ) : (
+              <button type="button" className={'portal-skip' + (skipShown ? ' is-in' : '')} onClick={skip}>
+                {t('portal.skip')} &rsaquo;
               </button>
-              <button type="button" className="portal-skip" onClick={() => bypass(true)}>
-                {t('portal.bypass_always')} &nbsp;&rsaquo;
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className={'portal-skip' + (skipShown ? ' is-in' : '')}
-              onClick={skip}
-            >
-              {t('portal.skip')} &nbsp;&rsaquo;
-            </button>
-          )}
+            )}
+            <Link className="portal-meditation" href={FIRE_MEDITATION_ROUTE} prefetch={false}>
+              {t('meditation.enter')}
+            </Link>
+          </div>
 
           <div className="portal-bloom" aria-hidden="true" />
         </>

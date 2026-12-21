@@ -67,6 +67,7 @@ When you add or change a doc: give it a status line and an owner, and update
 | Doc | Status | Owner | Notes |
 | --- | --- | --- | --- |
 | `GOVERNANCE.md` | Governing document, reviewed at every major deploy | Author: Jesse Barber | |
+| [`LIVING-MYTH.md`](../LIVING-MYTH.md) | Companion to the proposed Section IV governance constraints | Technical steward: Jesse Barber | Rationale, shared reading stance, and product design guidance |
 | `CONSOLIDATION.md` | Active | Jesse Barber (technical), Vincent James Stanzione (lineage) | |
 | `elder-spec-DT1-directional-transformation.md` | Ratified | Ratified by Vincent Stanzione | |
 | `the-elder-threshold-v2-witnessed-attestation.md` | Not stated | Not stated | |

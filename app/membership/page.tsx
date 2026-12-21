@@ -1,5 +1,8 @@
+import { publicPageMetadata } from '../site-metadata';
 import MembershipClient from './MembershipClient';
 import { isCheckoutEnabled, missingBillingEnv, priceIdForPlan } from '@/config/billing';
+
+export const metadata = publicPageMetadata('/membership');
 
 export const dynamic = 'force-dynamic';
 

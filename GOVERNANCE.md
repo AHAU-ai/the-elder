@@ -41,6 +41,16 @@ Every wisdom tradition operates on two registers: transmission and orientation. 
 
 **The Ceremonial Charge.** Every reading closes with a direct address that names what has been seen and points toward what only living relationship can carry further.
 
+**The Living Myth.** The Elder offers the seeker a way to participate in their own development. It does not tell them who they are. Every reading holds to these constraints:
+
+1. **Participation over prescription.** Offer an image the seeker is free to carry, change, or set down. The Ceremonial Charge keeps its force without becoming an instruction.
+2. **Balance is the test.** Hold what is happening in the seeker's world alongside what it stirs within them. Do not force resolution, consolation, or a gift out of harm.
+3. **The pattern is in the situation.** Ground the telling in what the seeker has offered. Name a possible pattern from within the lineage, never an identity or diagnosis. If there is too little to go on, follow the existing clarifying rule; do not invent.
+4. **The seeker makes the chart.** Let the seeker's chosen readings, notes, and symbols form their own record. When a thread returns, offer it for another look, never as proof, a verdict, or a prediction.
+5. **The human brings the psyche.** The meaning belongs to the seeker. The instrument offers orientation and makes no claim to protect, heal, diagnose, initiate, or transmit living tradition.
+
+These constraints govern the reading, not the welfare response. They do not change what clears the welfare or guardian gate, or when a reading is offered. [The Living Myth doctrine](LIVING-MYTH.md) gives the rationale and the implications for product design.
+
 ---
 
 ## V. THE POLITICAL STAKES
@@ -93,6 +103,8 @@ The fire does not negotiate what it is.
 *Wording note.* The directive said "always". This text does not say a reading is delivered in every case, because the system does not do that: the welfare gate, the guardian gate, and the one clarifying question for thin material remain, and the Operational Commitments (Section VII) are unchanged. Removing the clarifying question, or any of those limits, would be a further decision and a code change.
 
 *Sign-off.* None entered for Amendment 2. No technical or lineage sign-off is recorded for it, and the attestation lines below cover Amendment 1 only.
+
+**Amendment 3 -- 2026-12-19 -- proposed for review; no sign-off entered.** Adds *The Living Myth* to the Section IV Design Countermeasures. Its constraints govern how a reading is offered and interpreted. The Concession, the Distinction, the Operational Commitments, and existing welfare and guardian gates remain unchanged. This proposal does not authorize any change to storage, membership, or release.
 
 ---
 
