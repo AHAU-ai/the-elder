@@ -1,5 +1,7 @@
 'use client'
 import { WordReveal } from './WordReveal';
+import Link from 'next/link';
+import worldStyles from '@/app/your-world/world.module.css';
 import { PhaseFade } from './PhaseFade';
 
 import { useState, useRef, useEffect, useCallback, Fragment } from 'react';
@@ -597,6 +599,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
   // MarkerOffer, mirroring firstReadingProvenance's set-alongside-firstReading
   // lifecycle below.
   const [visitId, setVisitId] = useState<string | null>(null);
+  const [worldSaved, setWorldSaved] = useState(false);
   const [thread, setThread] = useState<ThreadEntry[]>([]);
   // Segmented delivery (lib/segmentedDelivery.ts): the Elder gives the first
   // Reading in short portions, each closed by a follow-up question. These
@@ -764,6 +767,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
         setFirstReadingArchetype(typeof data.archetypeName === 'string' ? data.archetypeName : null);
         setPendingStageUps(Array.isArray(data.pendingStageUps) ? data.pendingStageUps : []);
         setVisitId(typeof data.visitId === 'string' ? data.visitId : null);
+        setWorldSaved(data.yourWorldSaved === true);
         setFirstReadingOffer(mappingOffer);
         setFirstReadingHeld(mappingHeld);
         // OracleResponse is about to mount on this new text and will claim
@@ -824,6 +828,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
     setFirstReadingArchetype(null);
     setPendingStageUps([]);
     setVisitId(null);
+    setWorldSaved(false);
     setThread([]);
     setReadingSegments([]);
     setFirstReadingOffer(null);
@@ -1030,6 +1035,7 @@ function CouncilTab({ lineage, priorMythContext, signedIn, soundEnabled = false,
               />
               {signedIn && visitId && <MarkerOffer visitId={visitId} />}
               {signedIn && visitId && <CarryOffer visitId={visitId} />}
+              {signedIn && worldSaved && settled.first && <Link className={worldStyles.journalLink} href="/your-world" lang="en">See this reading in Your World →</Link>}
               {signedIn && pendingStageUps.length > 0 && (
                 <StageUpOffer pendingStageUps={pendingStageUps} visitId={visitId} />
               )}

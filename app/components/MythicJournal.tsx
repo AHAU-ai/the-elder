@@ -8,6 +8,8 @@
 // existing per-archetype list, turning the page from a log into a mirror.
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import worldStyles from '@/app/your-world/world.module.css';
 import type { LineageKey } from '../../lib/lineages';
 import { useLanguage } from '../../lib/i18n/LanguageContext';
 import { useLocalizedLineages } from '../../lib/i18n/useLocalizedLineages';
@@ -58,7 +60,7 @@ const C = {
   smoke:    '#a8916f',
 };
 
-export default function MythicJournal() {
+export default function MythicJournal({ showWorld = false }: { showWorld?: boolean }) {
   const { t, tp, locale, intlLocale, languageName } = useLanguage();
   const L = useLocalizedLineages();
   const ordinal = (n: number) => formatOrdinal(locale, n);
@@ -163,6 +165,7 @@ export default function MythicJournal() {
           <div style={{ fontStyle: 'italic', color: C.ash, fontSize: '0.92rem' }}>
             {t('journal_page.subtitle')}
           </div>
+          {showWorld && checked && signedIn && <Link className={worldStyles.journalLink} href="/your-world" lang="en">Your World →</Link>}
         </div>
 
         {!checked && (

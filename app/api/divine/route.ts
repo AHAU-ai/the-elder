@@ -71,6 +71,10 @@ import { assembleFigureContext } from '@/lib/returning/figureContinuity';
 import { extractMappingOffer, type ParsedMappingOffer } from '@/lib/returning/mappingSignal';
 import { resolveCounterpart } from '@/lib/returning/counterpartMatch';
 import { createOffer } from '@/lib/returning/figureMapping';
+import { yourWorldEnabled, imageWorkerConfig } from '@/lib/yourWorld/config';
+import { recallPrompt } from '@/lib/yourWorld/model';
+import { worldStore } from '@/lib/yourWorld/store';
+import { LINEAGES } from '@/lib/lineages';
 
 
 
@@ -898,9 +902,20 @@ export async function POST(req: NextRequest) {
     }
   })();
 
+  // No old reading content is fetched for Your World. A present, consented
+  // choice is looked up in this voice only, after all existing intake gates.
+  const yourWorldStore = yourWorldEnabled() ? worldStore(undefined, 1_800) : null;
+  const worldContext = yourWorldStore && sessionUserId && !guest &&
+    resolvedSessionMode !== 'classroom' &&
+    (body.mode === 'reading' || (body.mode === 'council' && priorAssistantTurns(body.messages as Message[]) === 0)) &&
+    welfare.tier === 'ordinary' && welfare.allowPsychopompLayer && !welfare.surfaceResources &&
+    !!voiceKeyToTraditionSlug(voiceKey) && Object.hasOwn(LINEAGES, requestedLineage)
+    ? await yourWorldStore.context(sessionUserId, requestedLineage).catch(() => null)
+    : null;
   const narrativeBlock = composeNarrativeBlock(voiceKey, null /* TODO: thread */);
   const systemPromptWithNarrative =
-    systemPrompt + '\n\n' + narrativeBlock + '\n\n' + movementClause + movementProhibitedRegisterNote;
+    systemPrompt + '\n\n' + narrativeBlock + '\n\n' + movementClause + movementProhibitedRegisterNote +
+    recallPrompt(worldContext?.motif ?? null);
 
   // Real corpus grounding, only present when corpusMatches actually came back
   // non-empty (i.e. real DB retrieval succeeded for this voice). Instructs the
@@ -958,6 +973,7 @@ export async function POST(req: NextRequest) {
   // Figure Continuity: the validated offer from the final attempt's raw text,
   // or null. Reassigned every attempt (never OR-ed), like moreToCome.
   let mappingOfferCandidate: ParsedMappingOffer | null = null;
+  let worldComplete = false;
 
   // FAIL TOWARD HONESTY (2026-11-20). Used by the two places an INFRASTRUCTURE
   // failure ends a request: generation itself (guardReading caught a model
@@ -1243,6 +1259,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (verdict.passed) {
+      worldComplete = generationStopReason === 'end_turn';
       guardianRejectedFinal = false;
       guardianInfraFailure = false;
       break;
@@ -1462,6 +1479,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  let yourWorldSaved = false;
+  if (worldContext && sessionUserId && visitId && !readyToRead && !ceilingCategory && !moreToCome &&
+      worldComplete && cleanText.trim()) {
+    yourWorldSaved = await yourWorldStore.record(sessionUserId, visitId, worldContext, !!imageWorkerConfig()).catch(() => false);
+  }
+
   if (firstUserMsg) {
     const bucket = lengthBucket(firstUserMsg.content);
     if (bucket === 'very_long') {
@@ -1526,6 +1549,7 @@ export async function POST(req: NextRequest) {
       ...(mythStageAllows ? { ...(mythFirstResponseFields(mythPlan, mythFirstReq.requested) ?? {}) } : {}),
       pendingStageUps,
       visitId,
+      ...(yourWorldSaved ? { yourWorldSaved: true } : {}),
       provenanceBlock,
       // Figure Continuity: present only when an offer was created, or (named,
       // never swallowed) when the ledger could not hold it. Absent otherwise,
